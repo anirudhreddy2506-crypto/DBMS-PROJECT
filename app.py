@@ -137,6 +137,9 @@ def create_app():
     from routes.reports import reports_bp
     app.register_blueprint(reports_bp, url_prefix='/reports')
 
+    from routes.digital import digital_bp
+    app.register_blueprint(digital_bp, url_prefix='/digital')
+
     return app
 
 

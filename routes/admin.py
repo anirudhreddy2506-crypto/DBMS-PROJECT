@@ -60,6 +60,10 @@ def dashboard():
         LIMIT 8
     """)
 
+    # 6. Phase 5 Digital Licensing Statistics
+    from services.digital_license_service import get_digital_dashboard_stats
+    digital_stats = get_digital_dashboard_stats()
+
     return render_template(
         'dashboards/admin.html',
         film_count=film_count,
@@ -71,7 +75,8 @@ def dashboard():
         role_stats=role_stats,
         membership_stats=membership_stats,
         users=users,
-        recent_loans=recent_loans
+        recent_loans=recent_loans,
+        digital_stats=digital_stats
     )
 
 

@@ -159,6 +159,29 @@ The system natively supports four distinct roles with strictly enforced backend 
   - Physical copy format and condition distribution breakdown.
   - Membership tier distribution metrics.
 
+### Phase 5: Digital Movie Access & License Management (COMPLETED)
+- **Digital Edition & License Engine** (`services/digital_license_service.py`):
+  - Digital editions tied to film records with customizable tier names (e.g. Digital HD, 4K Stream).
+  - License validity windows (`license_start` to `license_end`) with temporal validation.
+  - Maximum concurrent stream limits (`max_concurrent_access`) preventing capacity reductions below currently active grants.
+  - Admin & Staff license console (`/digital/editions`, `/digital/editions/add`, `/digital/editions/edit/<id>`).
+  - Studio row-level isolation permitting studio users to view license metrics strictly for their productions.
+- **Concurrent Access & Transaction Safety** (`services/digital_access_service.py`):
+  - **InnoDB Row-Level Locking (`SELECT ... FOR UPDATE`)**: Eliminates race conditions when multiple customers compete for remaining slots.
+  - **Uniform Active Grant Definition**: `granted_at <= NOW() AND expires_at > NOW() AND (revoked_at IS NULL OR revoked_at > NOW()) AND CURDATE() <= license_end`.
+  - **Automatic Expiry**: Expired grants automatically release capacity without requiring background schedulers.
+  - **Duplicate Prevention**: Enforces one active grant per customer/edition at any time.
+  - **Bounded 48-Hour Sessions**: Digital grants default to 48 hours but are strictly bounded by the edition's license end date.
+- **Access Validation & Demonstration**:
+  - Reusable backend verification service (`validate_digital_access`) enforcing ownership, temporal validity, and license standing.
+  - Protected legal demonstration page (`/digital/access/<grant_id>`) showing "Digital Access Active", session expiry countdown, and verification details (no unauthorized copyrighted media streaming).
+- **Revocation Management**:
+  - Authorized Admin & Staff revocation (`/digital/grants/revoke/<grant_id>`) that immediately denies access and releases capacity within serialized transaction locks.
+- **Customer Digital Library (`/digital/my-library`)**:
+  - Isolated customer portal displaying Active Streams, Expired Grants, and Revoked Sessions.
+- **Movie Catalogue Integration**:
+  - Movie details page displays real-time digital editions, stream occupancy (`X / Y active streams`), license validity, and "Borrow Digital Access" action buttons.
+
 ---
 
 ## 3. Current Implementation Status
@@ -168,43 +191,26 @@ The system natively supports four distinct roles with strictly enforced backend 
 | Phase 1: Database & Core Pool | **Complete** | `/health` returns status 200, MySQL version 8.0+ |
 | Phase 2: Auth & Role Dashboards | **Complete** | All 12/12 Phase 2 unit tests passing |
 | Phase 3: Movie Catalogue & Credits | **Complete** | All 20/20 Phase 3 unit tests passing |
-| Phase 4: Lending Desk & Memberships | **Complete** | Services, routes, and templates fully verified |
-| Unit Test Suite (`tests/`) | **Passing** | 40 total automated tests passing in 8.5s (Phases 2, 3, and 4) |
+| Phase 4: Lending Desk & Memberships | **Complete** | All 8/8 Phase 4 unit tests passing |
+| Phase 5: Digital Access & Licenses | **Complete** | All 18/18 Phase 5 unit tests passing |
+| **Unit Test Suite (`tests/`)** | **Passing** | **58 total automated tests passing in 11.0s (Phases 2–5)** |
 | Live Dev Server | **Operational** | Running at `http://127.0.0.1:5000` |
 
 ---
 
-## 4. Pending Tasks (Phases 5 to 7)
+## 4. Pending Tasks (Phases 6 and 7)
 
-### Phase 5: Digital Holds, Reservations & Fine Payments
-- [ ] **Reservation Queue**: Allow customers to place a hold on titles where all physical copies are currently loaned out (`copy_status = 'loaned'`).
-- [ ] **Queue Auto-Advancement**: When an active loan is returned, check if an active hold exists for that title; notify the next customer in queue and hold the disc in `reserved` status for 48 hours.
-- [ ] **Fine Payment System**:
-  - Add `payments` / `fine_records` table to record payments against `overdue_fee`.
-  - Add checkout restriction blocking customers with unpaid fines exceeding a configurable threshold (e.g. > $10.00).
-  - Add staff modal to accept cash/card payments and clear fines.
+### Phase 6: Reports, Advanced Analytics & Data Exports
+- [ ] Comprehensive lending and financial reporting metrics.
+- [ ] Visual charts (Chart.js integration) for borrowing trends and genre popularity.
+- [ ] Export engine (CSV / PDF) for inventory, active loans, and overdue records.
+- [ ] Studio royalty and performance reports.
 
-### Phase 6: Advanced Analytics, Auditing & Export Features
-- [ ] **Audit Logging**: Create `audit_logs` table tracking sensitive administrative operations:
-  - Account role modifications.
-  - Manual physical disc write-offs and condition downgrades.
-  - Deletion or archiving of films and contributors.
-- [ ] **Data Export Engine**:
-  - CSV export for active loans, overdue accounts, and full disc inventory.
-  - Printable PDF receipts for checkouts and returns.
-- [ ] **Interactive Visual Analytics**:
-  - Integrate lightweight charting (e.g. Chart.js) on `/reports/` for loan volume over time and genre popularity.
-
-### Phase 7: Production Hardening, Containerization & Final Deployment
-- [ ] **Containerization**:
-  - Provide multi-stage `Dockerfile` for Flask app.
-  - Provide `docker-compose.yml` linking Flask and a seeded MySQL 8 container.
-- [ ] **Production WSGI Configuration**:
-  - Configure Gunicorn (Linux) or Waitress (Windows) production server script.
-  - Configure reverse-proxy settings (`werkzeug.middleware.proxy_fix.ProxyFix`).
-- [ ] **Security Hardening**:
-  - Rate limiting on `/auth/login` and `/auth/register` using `Flask-Limiter`.
-  - Content Security Policy (CSP) headers.
+### Phase 7: Testing, Optimization, Containerization & Documentation
+- [ ] Multi-stage `Dockerfile` and `docker-compose.yml` linking Flask and MySQL 8.
+- [ ] Production WSGI server setup (Gunicorn / Waitress).
+- [ ] Rate limiting on authentication routes with `Flask-Limiter`.
+- [ ] Final comprehensive system manual and DBMS viva presentation guide.
 
 ---
 

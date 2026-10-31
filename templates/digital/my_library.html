@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}My Digital Library — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-info text-dark fw-bold px-2 py-1">Customer Portal</span>
+      <span class="text-secondary">• Phase 5 Digital Streaming Access</span>
+    </div>
+    <h2 class="fw-bold text-white mt-1 mb-0">My Digital Library</h2>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('movies.catalogue') }}" class="btn btn-gold px-3">
+      <i class="bi bi-film me-1"></i> Browse Movie Catalogue
+    </a>
+    <a href="{{ url_for('customer.loans') }}" class="btn btn-outline-light px-3">
+      <i class="bi bi-disc me-1"></i> Physical Loans
+    </a>
+  </div>
+</div>
+
+<!-- SECTION 1: ACTIVE DIGITAL ACCESS -->
+<div class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold text-white mb-0">
+      <i class="bi bi-broadcast me-2 text-success"></i>Active Digital Access ({{ active_grants|length }})
+    </h4>
+    <span class="text-secondary small">48-Hour Streaming Windows</span>
+  </div>
+
+  {% if active_grants %}
+  <div class="row g-4">
+    {% for grant in active_grants %}
+    <div class="col-md-6 col-lg-4">
+      <div class="glass-card glass-card-hover h-100 d-flex flex-column overflow-hidden position-relative border-success-subtle">
+        <div class="position-absolute top-0 end-0 m-3 z-1">
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+            <i class="bi bi-play-circle-fill me-1"></i> Active
+          </span>
+        </div>
+
+        <div class="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+          <div>
+            <div class="text-secondary small mb-1">{{ grant.release_year }}</div>
+            <h5 class="fw-bold text-white mb-2">{{ grant.film_title }}</h5>
+            <div class="mb-3">
+              <span class="badge bg-warning text-dark fw-bold">{{ grant.edition_name }}</span>
+            </div>
+
+            <div class="p-3 rounded-2 mb-3 small" style="background: rgba(0,0,0,0.3);">
+              <div class="d-flex justify-content-between text-secondary mb-1">
+                <span>Granted:</span>
+                <span class="text-light">{{ grant.granted_at.strftime('%b %d, %H:%M') }}</span>
+              </div>
+              <div class="d-flex justify-content-between text-secondary">
+                <span>Expires:</span>
+                <span class="text-warning fw-semibold">{{ grant.expires_at.strftime('%b %d, %H:%M') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <a href="{{ url_for('digital.view_access', grant_id=grant.grant_id) }}" class="btn btn-gold w-100 py-2">
+              <i class="bi bi-play-fill me-1"></i> View Access
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="glass-card p-4 text-center text-muted">
+    <i class="bi bi-film display-6 mb-2 d-block text-secondary"></i>
+    <p class="mb-2">You currently have no active digital streaming grants.</p>
+    <a href="{{ url_for('movies.catalogue') }}" class="btn btn-outline-warning btn-sm">
+      Explore Licensed Movies
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- SECTION 2: EXPIRED & REVOKED ACCESS ACCORDION -->
+<div class="glass-card p-4">
+  <ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active rounded-pill px-4 text-light" id="pills-expired-tab" data-bs-toggle="pill" data-bs-target="#pills-expired" type="button" role="tab">
+        <i class="bi bi-clock-history me-1"></i> Expired Access ({{ expired_grants|length }})
+      </button>
+    </li>
+    <li class="nav-item ms-2" role="presentation">
+      <button class="nav-link rounded-pill px-4 text-light" id="pills-revoked-tab" data-bs-toggle="pill" data-bs-target="#pills-revoked" type="button" role="tab">
+        <i class="bi bi-x-circle me-1"></i> Revoked Access ({{ revoked_grants|length }})
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="pills-tabContent">
+    <!-- Expired Grants Tab -->
+    <div class="tab-pane fade show active" id="pills-expired" role="tabpanel">
+      {% if expired_grants %}
+      <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Movie Title</th>
+              <th>Digital Edition</th>
+              <th>Granted Date</th>
+              <th>Expired Date</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in expired_grants %}
+            <tr>
+              <td class="fw-bold text-white">{{ g.film_title }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ g.edition_name }}</span></td>
+              <td class="small">{{ g.granted_at.strftime('%b %d, %Y • %H:%M') }}</td>
+              <td class="small text-danger">{{ g.expires_at.strftime('%b %d, %Y • %H:%M') }}</td>
+              <td><span class="badge bg-secondary">Expired</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('movies.details', film_id=g.film_id) }}" class="btn btn-outline-light btn-sm">
+                  Borrow Again
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted text-center py-3 mb-0">No expired digital access history.</p>
+      {% endif %}
+    </div>
+
+    <!-- Revoked Grants Tab -->
+    <div class="tab-pane fade" id="pills-revoked" role="tabpanel">
+      {% if revoked_grants %}
+      <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Movie Title</th>
+              <th>Digital Edition</th>
+              <th>Granted Date</th>
+              <th>Date of Revocation</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in revoked_grants %}
+            <tr>
+              <td class="fw-bold text-white">{{ g.film_title }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ g.edition_name }}</span></td>
+              <td class="small">{{ g.granted_at.strftime('%b %d, %Y • %H:%M') }}</td>
+              <td class="small text-danger fw-semibold">
+                {{ g.revoked_at.strftime('%b %d, %Y • %H:%M') if g.revoked_at else 'Revoked' }}
+              </td>
+              <td><span class="badge bg-danger">Revoked</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted text-center py-3 mb-0">No revoked digital access records.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

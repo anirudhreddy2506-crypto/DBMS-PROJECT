@@ -62,6 +62,54 @@
     </div>
 </div>
 
+{% if digital_stats %}
+<!-- Phase 5 Digital Licensing KPI Row -->
+<div class="glass-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h6 class="fw-bold text-white mb-0 d-flex align-items-center gap-2">
+                <i class="bi bi-broadcast text-info"></i> Phase 5: Digital Movie Access & License Management
+            </h6>
+            <span class="text-secondary small">Real-time MySQL concurrency and license expiry monitoring</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('digital.list_editions') }}" class="btn btn-gold btn-sm">
+                <i class="bi bi-collection-play me-1"></i> Digital Editions
+            </a>
+            <a href="{{ url_for('digital.list_grants') }}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-key me-1"></i> Access Grants
+            </a>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);">
+                <span class="small text-secondary fw-semibold text-uppercase d-block mb-1">Total Digital Editions</span>
+                <span class="fs-4 fw-bold gradient-text-gold">{{ digital_stats.total_editions }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);">
+                <span class="small text-secondary fw-semibold text-uppercase d-block mb-1">Active Licenses</span>
+                <span class="fs-4 fw-bold text-success">{{ digital_stats.active_licenses }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);">
+                <span class="small text-secondary fw-semibold text-uppercase d-block mb-1">Active Streams</span>
+                <span class="fs-4 fw-bold text-warning">{{ digital_stats.active_grants }}</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-3 text-center" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);">
+                <span class="small text-secondary fw-semibold text-uppercase d-block mb-1">Expiring Soon (30d)</span>
+                <span class="fs-4 fw-bold {% if digital_stats.expiring_soon > 0 %}text-danger{% else %}text-secondary{% endif %}">{{ digital_stats.expiring_soon }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Secondary Metrics Breakdown -->
 <div class="row g-3 mb-4">
     <!-- Role Breakdown -->

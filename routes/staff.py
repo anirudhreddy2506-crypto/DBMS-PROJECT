@@ -71,6 +71,10 @@ def dashboard():
             LIMIT 10
         """)
 
+    # 6. Phase 5 Digital Licensing Statistics
+    from services.digital_license_service import get_digital_dashboard_stats
+    digital_stats = get_digital_dashboard_stats()
+
     return render_template(
         'dashboards/staff.html',
         active_loans_count=active_loans_count,
@@ -81,5 +85,6 @@ def dashboard():
         format_counts=format_counts,
         active_loans=active_loans,
         customers=customers,
-        search_query=search_query
+        search_query=search_query,
+        digital_stats=digital_stats
     )

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Editions & Licenses — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-info text-dark fw-bold px-2 py-1">Phase 5</span>
+      <span class="text-secondary">• Digital Movie Access & License Management</span>
+    </div>
+    <h2 class="fw-bold text-white mt-1 mb-0">Digital Editions & Licenses</h2>
+  </div>
+  {% if not is_studio %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('digital.add_edition') }}" class="btn btn-gold px-4">
+      <i class="bi bi-plus-circle me-1"></i> New Digital License
+    </a>
+    <a href="{{ url_for('digital.list_grants') }}" class="btn btn-outline-light">
+      <i class="bi bi-key me-1"></i> All Access Grants
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+{% if stats %}
+<!-- License Metrics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value gradient-text-gold">{{ stats.total_editions }}</div>
+      <div class="text-secondary small mt-1">Total Digital Editions</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-success">{{ stats.active_licenses }}</div>
+      <div class="text-secondary small mt-1">Active Licenses</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-warning">{{ stats.active_grants }}</div>
+      <div class="text-secondary small mt-1">Current Active Streams</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-danger">{{ stats.expired_licenses }}</div>
+      <div class="text-secondary small mt-1">Expired Licenses</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Digital Editions Table -->
+<div class="glass-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-semibold text-white mb-0">
+      <i class="bi bi-film me-2 text-warning"></i>Licensed Digital Catalog
+    </h5>
+    <span class="text-secondary small">Found {{ editions|length }} editions</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Film</th>
+          <th>Edition</th>
+          <th>License Period</th>
+          <th>Concurrency Capacity</th>
+          <th>Status</th>
+          {% if not is_studio %}
+          <th class="text-end">Actions</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for ed in editions %}
+        <tr>
+          <td>
+            <div class="fw-bold text-white">{{ ed.film_title }}</div>
+            <span class="text-secondary small">{{ ed.release_year }}</span>
+          </td>
+          <td>
+            <span class="badge bg-dark-subtle text-light border border-secondary-subtle px-2 py-1">
+              {{ ed.edition_name }}
+            </span>
+            {% if ed.platform_notes %}
+            <div class="text-muted small text-truncate" style="max-width: 220px;" title="{{ ed.platform_notes }}">
+              {{ ed.platform_notes }}
+            </div>
+            {% endif %}
+          </td>
+          <td class="small">
+            <div>{{ ed.license_start.strftime('%b %d, %Y') }} &rarr; {{ ed.license_end.strftime('%b %d, %Y') }}</div>
+            {% if ed.days_to_expiry is defined and ed.days_to_expiry >= 0 and ed.days_to_expiry <= 30 and ed.license_status == 'Valid' %}
+            <span class="badge bg-warning text-dark mt-1">Expires in {{ ed.days_to_expiry }} days</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set occupied = ed.active_grants_count %}
+            {% set total = ed.max_concurrent_access %}
+            {% set available = total - occupied %}
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold font-monospace {% if available > 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ occupied }} / {{ total }}
+              </span>
+              <span class="text-secondary small">active</span>
+            </div>
+            <div class="progress mt-1" style="height: 5px; max-width: 120px; background: rgba(255,255,255,0.1);">
+              {% set pct = (occupied / total * 100) if total > 0 else 0 %}
+              <div class="progress-bar {% if pct >= 100 %}bg-danger{% elif pct >= 75 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ pct }}%;"></div>
+            </div>
+          </td>
+          <td>
+            {% if ed.license_status == 'Valid' %}
+              {% if ed.max_concurrent_access > ed.active_grants_count %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  <i class="bi bi-check-circle me-1"></i> Available
+                </span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                  <i class="bi bi-exclamation-octagon me-1"></i> Full Capacity
+                </span>
+              {% endif %}
+            {% elif ed.license_status == 'Upcoming' %}
+              <span class="badge bg-info-subtle text-info border border-info-subtle">
+                <i class="bi bi-clock me-1"></i> Upcoming
+              </span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                <i class="bi bi-x-circle me-1"></i> License Expired
+              </span>
+            {% endif %}
+          </td>
+          {% if not is_studio %}
+          <td class="text-end">
+            <div class="d-flex gap-1 justify-content-end">
+              <a href="{{ url_for('digital.edit_edition', edition_id=ed.edition_id) }}" class="btn btn-outline-light btn-sm" title="Edit License">
+                <i class="bi bi-pencil me-1"></i> Edit
+              </a>
+              <a href="{{ url_for('digital.list_grants', edition_id=ed.edition_id) }}" class="btn btn-outline-secondary btn-sm" title="View Active Grants">
+                <i class="bi bi-people"></i>
+              </a>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{% if is_studio %}5{% else %}6{% endif %}" class="text-center py-4 text-muted">
+            No digital editions found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

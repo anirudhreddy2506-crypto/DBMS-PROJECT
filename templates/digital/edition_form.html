@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}{% if action == 'add' %}New Digital License{% else %}Edit Digital License #{{ edition.edition_id }}{% endif %} — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="glass-card p-4 p-md-5">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <a href="{{ url_for('digital.list_editions') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <span class="badge bg-info text-dark fw-bold">Phase 5</span>
+        <span class="text-secondary">• Digital Edition Configuration</span>
+      </div>
+
+      <h3 class="fw-bold text-white mb-4">
+        {% if action == 'add' %}
+          <i class="bi bi-plus-circle me-2 text-warning"></i>Create Digital Film License
+        {% else %}
+          <i class="bi bi-pencil-square me-2 text-warning"></i>Edit Digital License: {{ edition.film_title }}
+        {% endif %}
+      </h3>
+
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% if action == 'add' %}
+        <!-- Film Selection -->
+        <div class="mb-3">
+          <label class="form-label text-light fw-semibold">Select Film <span class="text-danger">*</span></label>
+          <select name="film_id" class="form-select bg-dark border-secondary text-light" required>
+            <option value="">-- Choose a film from catalogue --</option>
+            {% for f in films %}
+            <option value="{{ f.film_id }}" {% if form_data.film_id == f.film_id %}selected{% endif %}>
+              {{ f.title }} ({{ f.release_year }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% else %}
+        <!-- Display Existing Film -->
+        <div class="mb-3">
+          <label class="form-label text-secondary small fw-semibold">Associated Film</label>
+          <input type="text" class="form-control bg-dark border-secondary text-light" value="{{ edition.film_title }} ({{ edition.release_year }})" disabled>
+        </div>
+        {% endif %}
+
+        <!-- Edition Name -->
+        <div class="mb-3">
+          <label class="form-label text-light fw-semibold">Edition Name <span class="text-danger">*</span></label>
+          <input type="text" name="edition_name" class="form-control bg-dark border-secondary text-light" 
+                 placeholder="e.g. Digital HD, 4K Web Stream, Director's Cut Digital" 
+                 value="{{ form_data.edition_name or '' }}" required maxlength="100">
+          <div class="form-text text-secondary small">A descriptive title for this digital license tier.</div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <!-- License Start Date -->
+          <div class="col-md-6">
+            <label class="form-label text-light fw-semibold">License Start Date <span class="text-danger">*</span></label>
+            <input type="date" name="license_start" class="form-control bg-dark border-secondary text-light" 
+                   value="{{ form_data.license_start or '' }}" required>
+          </div>
+
+          <!-- License Expiry Date -->
+          <div class="col-md-6">
+            <label class="form-label text-light fw-semibold">License Expiry Date <span class="text-danger">*</span></label>
+            <input type="date" name="license_end" class="form-control bg-dark border-secondary text-light" 
+                   value="{{ form_data.license_end or '' }}" required>
+          </div>
+        </div>
+
+        <!-- Concurrency Capacity -->
+        <div class="mb-3">
+          <label class="form-label text-light fw-semibold">Maximum Concurrent Access Limit <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-people"></i></span>
+            <input type="number" name="max_concurrent_access" class="form-control bg-dark border-secondary text-light" 
+                   min="1" max="1000" value="{{ form_data.max_concurrent_access or 5 }}" required>
+          </div>
+          <div class="form-text text-secondary small">
+            Maximum simultaneous customer streams permitted under this license.
+            {% if action == 'edit' %}
+            <span class="text-warning"><br><i class="bi bi-shield-exclamation me-1"></i>Cannot be reduced below currently active customer grants.</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Platform Notes -->
+        <div class="mb-4">
+          <label class="form-label text-light fw-semibold">Platform Notes / Technical Specs</label>
+          <textarea name="platform_notes" class="form-control bg-dark border-secondary text-light" rows="3" 
+                    placeholder="e.g. Dolby Atmos 7.1, 4K HDR10, Multi-language dubs available">{{ form_data.platform_notes or '' }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary-subtle">
+          <a href="{{ url_for('digital.list_editions') }}" class="btn btn-outline-secondary">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-gold px-5">
+            <i class="bi bi-check2-circle me-1"></i> {% if action == 'add' %}Save Digital License{% else %}Update License{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

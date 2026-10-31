@@ -171,7 +171,7 @@ def get_catalogue_movies(page=1, per_page=12, filters=None):
     }
 
 
-def get_movie_details(film_id):
+def get_movie_details(film_id, person_id=None):
     """
     Retrieve comprehensive movie metadata, cast & crew credits, studios,
     exact physical copy states, and digital editions.
@@ -231,17 +231,45 @@ def get_movie_details(film_id):
         ORDER BY pc.format ASC, pc.barcode ASC
     """, (film_id,))
 
-    # 5. Digital Edition (if licensed)
-    digital_edition = query_db("""
-        SELECT * FROM digital_editions WHERE film_id = %s
-    """, (film_id,), one=True)
+    # 5. Digital Editions with live concurrency capacity & customer grant status
+    digital_editions = query_db("""
+        SELECT de.edition_id, de.film_id, de.edition_name, de.license_start, de.license_end,
+               de.max_concurrent_access, de.platform_notes,
+               (
+                   SELECT COUNT(*)
+                   FROM digital_access_grants dag
+                   WHERE dag.edition_id = de.edition_id
+                     AND dag.granted_at <= NOW()
+                     AND dag.expires_at > NOW()
+                     AND (dag.revoked_at IS NULL OR dag.revoked_at > NOW())
+               ) AS active_grants_count,
+               CASE 
+                   WHEN CURDATE() < de.license_start THEN 'Upcoming'
+                   WHEN CURDATE() > de.license_end THEN 'Expired'
+                   ELSE 'Valid'
+               END AS license_status,
+               (
+                   SELECT dag.grant_id
+                   FROM digital_access_grants dag
+                   WHERE dag.edition_id = de.edition_id
+                     AND dag.person_id = %s
+                     AND dag.granted_at <= NOW()
+                     AND dag.expires_at > NOW()
+                     AND (dag.revoked_at IS NULL OR dag.revoked_at > NOW())
+                   LIMIT 1
+               ) AS customer_active_grant_id
+        FROM digital_editions de
+        WHERE de.film_id = %s
+        ORDER BY de.edition_name ASC
+    """, (person_id, film_id))
 
     return {
         'film': film,
         'credits': credits_by_role,
         'studios': studios or [],
         'copies': copies or [],
-        'digital_edition': digital_edition
+        'digital_edition': digital_editions[0] if digital_editions else None,
+        'digital_editions': digital_editions or []
     }
 
 

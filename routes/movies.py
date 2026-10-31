@@ -65,7 +65,8 @@ def catalogue():
 @movies_bp.route('/<int:film_id>')
 def details(film_id):
     """Detailed movie view displaying credits, studios, copies, and digital rights."""
-    details_data = get_movie_details(film_id)
+    person_id = getattr(current_user, 'person_id', None) if current_user.is_authenticated else None
+    details_data = get_movie_details(film_id, person_id=person_id)
     if not details_data or not details_data['film']:
         abort(404, description="Movie not found.")
 
@@ -83,6 +84,7 @@ def details(film_id):
         studios=details_data['studios'],
         copies=details_data['copies'],
         digital_edition=details_data['digital_edition'],
+        digital_editions=details_data['digital_editions'],
         all_persons=all_persons,
         all_studios=all_studios,
         allowed_credit_roles=ALLOWED_CREDIT_ROLES,

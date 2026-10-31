@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Access Grants Management — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-info text-dark fw-bold px-2 py-1">Phase 5</span>
+      <span class="text-secondary">• Access Grants & Concurrency Tracking</span>
+    </div>
+    <h2 class="fw-bold text-white mt-1 mb-0">Digital Access Grants Management</h2>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('digital.list_editions') }}" class="btn btn-outline-light">
+      <i class="bi bi-collection-play me-1"></i> Digital Editions
+    </a>
+    <a href="{{ url_for('loans.index') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-disc me-1"></i> Physical Loans
+    </a>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="glass-card p-3 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+    <div class="btn-group" role="group">
+      <a href="{{ url_for('digital.list_grants', edition_id=current_edition) }}" 
+         class="btn btn-sm {% if not current_status %}btn-gold{% else %}btn-outline-secondary{% endif %}">
+        All Grants
+      </a>
+      <a href="{{ url_for('digital.list_grants', status='active', edition_id=current_edition) }}" 
+         class="btn btn-sm {% if current_status == 'active' %}btn-gold{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-play-circle me-1"></i> Active Only
+      </a>
+      <a href="{{ url_for('digital.list_grants', status='expired', edition_id=current_edition) }}" 
+         class="btn btn-sm {% if current_status == 'expired' %}btn-gold{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-clock-history me-1"></i> Expired
+      </a>
+      <a href="{{ url_for('digital.list_grants', status='revoked', edition_id=current_edition) }}" 
+         class="btn btn-sm {% if current_status == 'revoked' %}btn-gold{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-shield-x me-1"></i> Revoked
+      </a>
+    </div>
+
+    {% if current_edition %}
+    <span class="badge bg-warning text-dark">Filtered by Edition #{{ current_edition }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Grants Table -->
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Grant #</th>
+          <th>Film & Edition</th>
+          <th>Borrower</th>
+          <th>Granted At</th>
+          <th>Expires At</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in grants %}
+        <tr>
+          <td>
+            <span class="badge bg-secondary font-monospace">#{{ g.grant_id }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('movies.details', film_id=g.film_id) }}" class="text-light fw-semibold text-decoration-none">
+              {{ g.film_title }}
+            </a>
+            <div>
+              <span class="badge bg-dark-subtle text-light border border-secondary-subtle small">{{ g.edition_name }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="text-white fw-medium">{{ g.customer_name }}</div>
+            <div class="text-secondary small">{{ g.customer_email }}</div>
+          </td>
+          <td class="small">{{ g.granted_at.strftime('%b %d, %Y • %H:%M') }}</td>
+          <td class="small">
+            <span class="{% if g.status == 'Expired' %}text-danger{% elif g.status == 'Active' %}text-warning fw-semibold{% else %}text-secondary{% endif %}">
+              {{ g.expires_at.strftime('%b %d, %Y • %H:%M') }}
+            </span>
+          </td>
+          <td>
+            {% if g.status == 'Active' %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              <i class="bi bi-play-circle-fill me-1"></i> Active
+            </span>
+            {% elif g.status == 'Revoked' %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+              <i class="bi bi-x-circle me-1"></i> Revoked
+            </span>
+            {% else %}
+            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+              <i class="bi bi-clock me-1"></i> {{ g.status }}
+            </span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-1">
+              <a href="{{ url_for('digital.view_access', grant_id=g.grant_id) }}" class="btn btn-outline-light btn-sm" title="View Access Proof">
+                <i class="bi bi-eye"></i>
+              </a>
+
+              {% if g.status == 'Active' %}
+              <form action="{{ url_for('digital.revoke_grant', grant_id=g.grant_id) }}" method="POST" class="d-inline"
+                    onsubmit="return confirm('Are you sure you want to revoke Grant #{{ g.grant_id }} immediately? This will release one digital license capacity slot.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Revoke Access">
+                  <i class="bi bi-shield-x me-1"></i> Revoke
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted">
+            No digital access grants found matching criteria.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -342,29 +342,110 @@
     {% endif %}
 </div>
 
-<!-- Digital Edition Rights (Where Available) -->
-{% if digital_edition %}
-<div class="glass-card p-4">
-    <div class="d-flex align-items-center gap-2 mb-2">
-        <span class="badge bg-cyan-subtle text-info border border-info-subtle px-2 py-1">Licensed Digital Streaming Edition</span>
+<!-- Phase 5: Licensed Digital Editions & Streaming Access -->
+<div class="glass-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-info text-dark fw-bold px-2 py-1">Phase 5 Digital Rights</span>
+                <span class="text-secondary small">• Concurrency-Managed Digital Access</span>
+            </div>
+            <h5 class="fw-bold text-white mb-0">
+                <i class="bi bi-broadcast text-warning me-2"></i> Licensed Digital Editions & Streaming
+            </h5>
+        </div>
+        {% if current_user.is_authenticated and current_user.has_any_role('admin', 'staff') %}
+        <a href="{{ url_for('digital.add_edition', film_id=film.film_id) }}" class="btn btn-outline-info btn-sm">
+            <i class="bi bi-plus-circle me-1"></i> Add Digital Edition
+        </a>
+        {% endif %}
     </div>
-    <h5 class="fw-bold text-white mb-2">Digital Rights & Streaming Window</h5>
-    <div class="row g-3">
-        <div class="col-md-4">
-            <span class="text-muted small d-block">License Window</span>
-            <span class="text-light fw-medium">{{ digital_edition.license_start }} to {{ digital_edition.license_end }}</span>
+
+    {% if digital_editions and digital_editions|length > 0 %}
+        <div class="row g-3">
+            {% for de in digital_editions %}
+            <div class="col-12">
+                <div class="p-3 rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" 
+                     style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="fw-bold text-white fs-6">{{ de.edition_name }}</span>
+                            {% if de.license_status == 'Valid' %}
+                                {% if de.active_grants_count < de.max_concurrent_access %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-check-circle me-1"></i> Available
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        <i class="bi bi-exclamation-octagon me-1"></i> All Slots Occupied
+                                    </span>
+                                {% endif %}
+                            {% elif de.license_status == 'Upcoming' %}
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">Upcoming</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">License Expired</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-secondary small mb-1">
+                            <span class="text-light fw-medium">{{ de.license_start }}</span> &rarr; <span class="text-light fw-medium">{{ de.license_end }}</span>
+                            {% if de.platform_notes %}
+                            <span class="ms-2 text-muted">• {{ de.platform_notes }}</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Concurrency progress -->
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <span class="text-secondary small">Capacity:</span>
+                            <span class="font-monospace fw-bold {% if de.active_grants_count < de.max_concurrent_access %}text-success{% else %}text-danger{% endif %} small">
+                                {{ de.active_grants_count }} / {{ de.max_concurrent_access }} active streams
+                            </span>
+                            <div class="progress" style="width: 100px; height: 5px; background: rgba(255,255,255,0.1);">
+                                {% set pct = (de.active_grants_count / de.max_concurrent_access * 100) if de.max_concurrent_access > 0 else 0 %}
+                                <div class="progress-bar {% if pct >= 100 %}bg-danger{% elif pct >= 75 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ pct }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Action Controls -->
+                    <div class="d-flex align-items-center gap-2">
+                        {% if current_user.is_authenticated %}
+                            {% if de.customer_active_grant_id %}
+                                <a href="{{ url_for('digital.view_access', grant_id=de.customer_active_grant_id) }}" class="btn btn-outline-success btn-sm px-3">
+                                    <i class="bi bi-play-circle-fill me-1"></i> Access Active &bull; View Stream
+                                </a>
+                            {% elif de.license_status == 'Valid' %}
+                                {% if de.active_grants_count < de.max_concurrent_access %}
+                                    <form action="{{ url_for('digital.borrow_edition', edition_id=de.edition_id) }}" method="POST" class="m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-gold btn-sm px-3">
+                                            <i class="bi bi-broadcast me-1"></i> Borrow Digital Access (48h)
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <button class="btn btn-secondary btn-sm px-3" disabled title="All concurrent streams for this license are currently in use.">
+                                        <i class="bi bi-lock me-1"></i> Fully Occupied
+                                    </button>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary p-2 small">License Unavailable</span>
+                            {% endif %}
+                        {% else %}
+                            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-warning btn-sm">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Log In to Stream
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
         </div>
-        <div class="col-md-4">
-            <span class="text-muted small d-block">Max Concurrent Streams</span>
-            <span class="text-light fw-medium">{{ digital_edition.max_concurrent_users }} users</span>
+    {% else %}
+        <div class="text-muted small py-2">
+            No digital streaming editions are currently licensed for this film title.
         </div>
-        <div class="col-md-4">
-            <span class="text-muted small d-block">Platform Notes</span>
-            <span class="text-secondary small">{{ digital_edition.platform_notes or 'Standard DRM rights' }}</span>
-        </div>
-    </div>
+    {% endif %}
 </div>
-{% endif %}
 
 <!-- Admin Modal: Assign Contributor Credit -->
 {% if current_user.is_authenticated and current_user.has_role('admin') %}
