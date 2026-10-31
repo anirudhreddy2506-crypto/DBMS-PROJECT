@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.full_name }} — Filmography — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('contributors.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-chevron-left me-1"></i> Back to Contributors
+    </a>
+</div>
+
+<!-- Profile Card -->
+<div class="glass-card p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-md-3 text-center">
+            <div class="p-4 rounded-circle d-inline-flex align-items-center justify-content-center border border-secondary-subtle" style="width: 140px; height: 140px; background: rgba(168,85,247,0.1);">
+                <span class="display-3">👤</span>
+            </div>
+            {% if current_user.is_authenticated and current_user.has_role('admin') %}
+                <div class="mt-3">
+                    <a href="{{ url_for('contributors.edit_contributor', person_id=person.person_id) }}" class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-pencil-square me-1"></i> Edit Profile
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-9">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="role-badge role-studio_user">Catalogue Contributor</span>
+                {% if person.gender and person.gender != 'prefer_not_to_say' %}
+                    <span class="badge bg-dark border text-capitalize text-secondary">{{ person.gender }}</span>
+                {% endif %}
+            </div>
+
+            <h1 class="display-5 fw-extrabold text-white mb-2">{{ person.full_name }}</h1>
+
+            <div class="row g-3 my-2 text-secondary small">
+                {% if person.email %}
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Contact Email</span>
+                        <span class="text-light">{{ person.email }}</span>
+                    </div>
+                {% endif %}
+                {% if person.date_of_birth %}
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Date of Birth</span>
+                        <span class="text-light">{{ person.date_of_birth }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex gap-3 mt-3 pt-3 border-top border-secondary-subtle">
+                <div>
+                    <span class="fs-4 fw-bold text-warning">{{ unique_films_count }}</span>
+                    <span class="text-secondary small d-block">Films in Archive</span>
+                </div>
+                <div class="vr bg-secondary opacity-50"></div>
+                <div>
+                    <span class="fs-4 fw-bold text-info">{{ credits_count }}</span>
+                    <span class="text-secondary small d-block">Total Film Credits</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filmography Breakdown by Role -->
+<div class="glass-card p-4">
+    <h4 class="fw-bold text-white mb-4">
+        <i class="bi bi-collection-play-fill text-warning me-2"></i> Filmography & Contributions
+    </h4>
+
+    {% if filmography %}
+        <!-- Directing Credits -->
+        {% if filmography.get('director') %}
+            <div class="mb-4">
+                <h6 class="text-warning small text-uppercase fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-camera-reels"></i> Directed Films ({{ filmography['director']|length }})
+                </h6>
+                <div class="row g-3">
+                    {% for m in filmography['director'] %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                                <div>
+                                    <h6 class="fw-bold text-white mb-0">
+                                        <a href="{{ url_for('movies.details', film_id=m.film_id) }}" class="text-decoration-none text-light">
+                                            {{ m.title }}
+                                        </a>
+                                    </h6>
+                                    <div class="text-secondary small">{{ m.release_year }} • {{ m.genre or 'General' }}</div>
+                                </div>
+                                {% if m.imdb_score %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ m.imdb_score }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Acting Credits -->
+        {% if filmography.get('actor') %}
+            <div class="mb-4">
+                <h6 class="text-warning small text-uppercase fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-star"></i> Acting Roles ({{ filmography['actor']|length }})
+                </h6>
+                <div class="row g-3">
+                    {% for m in filmography['actor'] %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                                <div>
+                                    <h6 class="fw-bold text-white mb-0">
+                                        <a href="{{ url_for('movies.details', film_id=m.film_id) }}" class="text-decoration-none text-light">
+                                            {{ m.title }}
+                                        </a>
+                                    </h6>
+                                    <div class="text-secondary small">{{ m.release_year }}</div>
+                                    {% if m.character_name %}
+                                        <div class="text-info small">as <strong>{{ m.character_name }}</strong></div>
+                                    {% endif %}
+                                </div>
+                                {% if m.imdb_score %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ m.imdb_score }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Other Credits (Writer, Producer, etc.) -->
+        {% for role, creds in filmography.items() %}
+            {% if role not in ('director', 'actor') %}
+                <div class="mb-4">
+                    <h6 class="text-warning small text-uppercase fw-bold mb-3 text-capitalize d-flex align-items-center gap-2">
+                        <i class="bi bi-pen"></i> {{ role }} Credits ({{ creds|length }})
+                    </h6>
+                    <div class="row g-3">
+                        {% for m in creds %}
+                            <div class="col-md-6 col-lg-4">
+                                <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                                    <div>
+                                        <h6 class="fw-bold text-white mb-0">
+                                            <a href="{{ url_for('movies.details', film_id=m.film_id) }}" class="text-decoration-none text-light">
+                                                {{ m.title }}
+                                            </a>
+                                        </h6>
+                                        <div class="text-secondary small">{{ m.release_year }} • {{ m.genre or 'General' }}</div>
+                                    </div>
+                                    {% if m.imdb_score %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ m.imdb_score }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+
+    {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-film fs-2 mb-2 d-block"></i>
+            No movies currently associated with this contributor in the library database.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -121,12 +121,15 @@ def create_app():
     from routes.studio import studio_bp
     app.register_blueprint(studio_bp, url_prefix='/studio')
 
-    # Future phases placeholder registrations
-    try:
-        from routes.movies import movies_bp
-        app.register_blueprint(movies_bp, url_prefix='/movies')
-    except ImportError:
-        pass
+    # Phase 3: Movie catalogue, Contributors & Studios
+    from routes.movies import movies_bp
+    app.register_blueprint(movies_bp, url_prefix='/movies')
+
+    from routes.contributors import contributors_bp
+    app.register_blueprint(contributors_bp, url_prefix='/contributors')
+
+    from routes.studios import studios_bp
+    app.register_blueprint(studios_bp, url_prefix='/studios')
 
     try:
         from routes.loans import loans_bp

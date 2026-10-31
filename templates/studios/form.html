@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Studio' if is_edit else 'Add Studio' }} — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="glass-card p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <span class="role-badge role-admin">Administrator Action</span>
+                    <h2 class="fw-bold text-white mt-2 mb-0">
+                        {{ 'Edit Studio Profile' if is_edit else 'Add Production Studio' }}
+                    </h2>
+                </div>
+                <a href="{{ url_for('studios.details', studio_id=studio_id) if is_edit else url_for('studios.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x me-1"></i> Cancel
+                </a>
+            </div>
+
+            <form action="{{ url_for('studios.edit_studio', studio_id=studio_id) if is_edit else url_for('studios.add_studio') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="studio_name" class="form-label text-secondary small fw-semibold">Studio Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="studio_name" name="studio_name" value="{{ studio.studio_name or '' }}" placeholder="e.g. A24, Legendary Entertainment" required autofocus>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="country" class="form-label text-secondary small fw-semibold">Headquarters / Country</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="country" name="country" value="{{ studio.country or '' }}" placeholder="e.g. United States, India">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="founded_year" class="form-label text-secondary small fw-semibold">Founded Year</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="founded_year" name="founded_year" value="{{ studio.founded_year or '' }}" min="1888" max="2030" placeholder="e.g. 2012">
+                    </div>
+
+                    <div class="col-12">
+                        <label for="website" class="form-label text-secondary small fw-semibold">Official Website URL</label>
+                        <input type="url" class="form-control bg-dark border-secondary text-light" id="website" name="website" value="{{ studio.website or '' }}" placeholder="https://a24films.com">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary-subtle">
+                    <a href="{{ url_for('studios.details', studio_id=studio_id) if is_edit else url_for('studios.index') }}" class="btn btn-outline-secondary px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-gold px-4">
+                        <i class="bi bi-check2 me-1"></i> {{ 'Save Changes' if is_edit else 'Create Studio' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

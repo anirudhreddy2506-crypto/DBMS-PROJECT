@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Production Studios Directory — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                Studio Partners & Licensors
+            </span>
+            <span class="text-secondary">• Rights Holders & Production Houses</span>
+        </div>
+        <h2 class="fw-bold text-white mt-1 mb-0">Production Studios Directory</h2>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        {% if current_user.is_authenticated and current_user.has_role('admin') %}
+            <a href="{{ url_for('studios.add_studio') }}" class="btn btn-gold btn-sm px-3">
+                <i class="bi bi-building-add me-1"></i> Add Studio
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="glass-card p-4 mb-4">
+    <form action="{{ url_for('studios.index') }}" method="GET" class="row g-3 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label text-secondary small fw-semibold">Search by Studio Name or Country</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" class="form-control bg-dark border-secondary text-light" placeholder="e.g. Warner Bros, Yash Raj Films, United States..." value="{{ query }}">
+            </div>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-gold btn-sm w-100">
+                <i class="bi bi-filter me-1"></i> Search
+            </button>
+            {% if query %}
+                <a href="{{ url_for('studios.index') }}" class="btn btn-outline-secondary btn-sm" title="Clear">
+                    <i class="bi bi-x"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Studios Grid -->
+{% if studios %}
+<div class="row g-4 mb-4">
+    {% for s in studios %}
+        <div class="col-md-4 col-sm-6">
+            <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="fs-2">🏢</span>
+                        {% if s.country %}
+                            <span class="badge bg-secondary-subtle text-light small">{{ s.country }}</span>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="fw-bold text-white mb-1">{{ s.studio_name }}</h5>
+                    <div class="text-secondary small mb-3">
+                        {% if s.founded_year %}
+                            <span>Est. {{ s.founded_year }}</span>
+                        {% else %}
+                            <span>Production Studio</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Metrics Badges -->
+                    <div class="row g-2 mb-3 text-center">
+                        <div class="col-4">
+                            <div class="p-2 rounded-2" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="fw-bold text-warning">{{ s.total_films }}</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Films</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-2" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="fw-bold text-info">{{ s.total_copies }}</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Discs</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-2" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="fw-bold text-success">{{ s.total_loans }}</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Borrows</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-top border-secondary-subtle">
+                    <a href="{{ url_for('studios.details', studio_id=s.studio_id) }}" class="btn btn-outline-light btn-sm w-100">
+                        <i class="bi bi-collection me-1"></i> View Studio Titles
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav aria-label="Studios pagination" class="d-flex justify-content-center my-4">
+    <ul class="pagination pagination-sm gap-1">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('studios.index', page=page-1, q=query) }}">
+                <i class="bi bi-chevron-left"></i> Previous
+            </a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link {% if p == page %}btn-gold border-warning fw-bold{% else %}bg-dark border-secondary text-light{% endif %}" href="{{ url_for('studios.index', page=p, q=query) }}">{{ p }}</a>
+            </li>
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('studios.index', page=page+1, q=query) }}">
+                Next <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+    <div class="glass-card p-5 text-center my-4">
+        <div class="display-1 text-secondary mb-3">🏢</div>
+        <h4 class="fw-bold text-white mb-2">No Studios Found</h4>
+        <p class="text-secondary mb-4">No production studios matched your search keyword.</p>
+        <a href="{{ url_for('studios.index') }}" class="btn btn-gold px-4">Clear Filter</a>
+    </div>
+{% endif %}
+
+{% endblock %}

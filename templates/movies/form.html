@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Movie' if is_edit else 'Add New Movie' }} — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <span class="role-badge role-admin">Administrator Action</span>
+                    <h2 class="fw-bold text-white mt-2 mb-0">
+                        {{ 'Edit Movie Metadata' if is_edit else 'Add New Movie to Catalogue' }}
+                    </h2>
+                </div>
+                <a href="{{ url_for('movies.details', film_id=film_id) if is_edit else url_for('movies.catalogue') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x me-1"></i> Cancel
+                </a>
+            </div>
+
+            <form action="{{ url_for('movies.edit_movie', film_id=film_id) if is_edit else url_for('movies.add_movie') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3">
+                    <!-- Title -->
+                    <div class="col-md-8">
+                        <label for="title" class="form-label text-secondary small fw-semibold">Movie Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="title" name="title" value="{{ film.title or '' }}" placeholder="e.g. Blade Runner 2049" required autofocus>
+                    </div>
+
+                    <!-- Release Year -->
+                    <div class="col-md-4">
+                        <label for="release_year" class="form-label text-secondary small fw-semibold">Release Year <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="release_year" name="release_year" value="{{ film.release_year or '' }}" min="1888" max="2030" placeholder="e.g. 2017" required>
+                    </div>
+
+                    <!-- Runtime -->
+                    <div class="col-md-4">
+                        <label for="runtime_mins" class="form-label text-secondary small fw-semibold">Runtime (Minutes)</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="runtime_mins" name="runtime_mins" value="{{ film.runtime_mins or '' }}" min="1" max="1000" placeholder="e.g. 164">
+                    </div>
+
+                    <!-- Language -->
+                    <div class="col-md-4">
+                        <label for="language" class="form-label text-secondary small fw-semibold">Original Language</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="language" name="language" value="{{ film.language or 'English' }}" placeholder="e.g. English">
+                    </div>
+
+                    <!-- Rating -->
+                    <div class="col-md-4">
+                        <label for="rating" class="form-label text-secondary small fw-semibold">MPAA / Age Rating</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="rating" name="rating">
+                            {% for r in ratings %}
+                                <option value="{{ r }}" {% if film.rating == r %}selected{% endif %}>{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Genre -->
+                    <div class="col-md-6">
+                        <label for="genre" class="form-label text-secondary small fw-semibold">Genre(s)</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="genre" name="genre" value="{{ film.genre or '' }}" placeholder="e.g. Sci-Fi, Mystery, Drama">
+                    </div>
+
+                    <!-- IMDb Score -->
+                    <div class="col-md-6">
+                        <label for="imdb_score" class="form-label text-secondary small fw-semibold">IMDb Score (0.0 to 10.0)</label>
+                        <input type="number" step="0.1" class="form-control bg-dark border-secondary text-light" id="imdb_score" name="imdb_score" value="{{ film.imdb_score or '' }}" min="0" max="10" placeholder="e.g. 8.0">
+                    </div>
+
+                    <!-- Poster URL -->
+                    <div class="col-md-12">
+                        <label for="poster_url" class="form-label text-secondary small fw-semibold">Poster Image URL</label>
+                        <input type="url" class="form-control bg-dark border-secondary text-light" id="poster_url" name="poster_url" value="{{ film.poster_url or '' }}" placeholder="https://example.com/poster.jpg">
+                    </div>
+
+                    <!-- Synopsis -->
+                    <div class="col-md-12">
+                        <label for="synopsis" class="form-label text-secondary small fw-semibold">Synopsis / Overview</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="synopsis" name="synopsis" rows="4" placeholder="Brief plot summary...">{{ film.synopsis or '' }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary-subtle">
+                    <a href="{{ url_for('movies.details', film_id=film_id) if is_edit else url_for('movies.catalogue') }}" class="btn btn-outline-secondary px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-gold px-4">
+                        <i class="bi bi-check2 me-1"></i> {{ 'Save Changes' if is_edit else 'Add Movie' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

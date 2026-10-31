@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Contributor' if is_edit else 'Add Contributor' }} — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="glass-card p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <span class="role-badge role-admin">Administrator Action</span>
+                    <h2 class="fw-bold text-white mt-2 mb-0">
+                        {{ 'Edit Contributor Profile' if is_edit else 'Add New Contributor' }}
+                    </h2>
+                </div>
+                <a href="{{ url_for('contributors.details', person_id=person_id) if is_edit else url_for('contributors.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x me-1"></i> Cancel
+                </a>
+            </div>
+
+            <form action="{{ url_for('contributors.edit_contributor', person_id=person_id) if is_edit else url_for('contributors.add_contributor') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="full_name" class="form-label text-secondary small fw-semibold">Full Legal Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="full_name" name="full_name" value="{{ person.full_name or '' }}" placeholder="e.g. Denis Villeneuve" required autofocus>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="email" class="form-label text-secondary small fw-semibold">Email Address (Optional)</label>
+                        <input type="email" class="form-control bg-dark border-secondary text-light" id="email" name="email" value="{{ person.email or '' }}" placeholder="denis@example.com">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label text-secondary small fw-semibold">Phone Number</label>
+                        <input type="tel" class="form-control bg-dark border-secondary text-light" id="phone" name="phone" value="{{ person.phone or '' }}" placeholder="9876543210">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="date_of_birth" class="form-label text-secondary small fw-semibold">Date of Birth</label>
+                        <input type="date" class="form-control bg-dark border-secondary text-light" id="date_of_birth" name="date_of_birth" value="{{ person.date_of_birth or '' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="gender" class="form-label text-secondary small fw-semibold">Gender</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="gender" name="gender">
+                            {% for g in genders %}
+                                <option value="{{ g }}" {% if person.gender == g %}selected{% endif %}>{{ g|replace('_', ' ')|capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary-subtle">
+                    <a href="{{ url_for('contributors.details', person_id=person_id) if is_edit else url_for('contributors.index') }}" class="btn btn-outline-secondary px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-gold px-4">
+                        <i class="bi bi-check2 me-1"></i> {{ 'Save Changes' if is_edit else 'Create Contributor' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

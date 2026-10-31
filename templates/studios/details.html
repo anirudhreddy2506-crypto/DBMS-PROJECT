@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}{{ studio.studio_name }} — Production Studio — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('studios.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-chevron-left me-1"></i> Back to Studios
+    </a>
+</div>
+
+<!-- Studio Profile Card -->
+<div class="glass-card p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-md-3 text-center">
+            <div class="p-4 rounded-4 d-inline-flex align-items-center justify-content-center border border-secondary-subtle" style="width: 140px; height: 140px; background: rgba(59,130,246,0.1);">
+                <span class="display-3">🏢</span>
+            </div>
+            {% if current_user.is_authenticated and current_user.has_role('admin') %}
+                <div class="mt-3">
+                    <a href="{{ url_for('studios.edit_studio', studio_id=studio.studio_id) }}" class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-pencil-square me-1"></i> Edit Studio
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-9">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="role-badge role-staff">Production Studio</span>
+                {% if studio.country %}
+                    <span class="badge bg-secondary-subtle text-light">{{ studio.country }}</span>
+                {% endif %}
+                {% if studio.founded_year %}
+                    <span class="text-secondary small">Established {{ studio.founded_year }}</span>
+                {% endif %}
+            </div>
+
+            <h1 class="display-5 fw-extrabold text-white mb-2">{{ studio.studio_name }}</h1>
+
+            {% if studio.website %}
+                <div class="mb-3">
+                    <a href="{{ studio.website }}" target="_blank" class="text-warning text-decoration-none small">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> {{ studio.website }}
+                    </a>
+                </div>
+            {% endif %}
+
+            <div class="d-flex gap-4 mt-3 pt-3 border-top border-secondary-subtle">
+                <div>
+                    <span class="fs-4 fw-bold text-warning">{{ total_films }}</span>
+                    <span class="text-secondary small d-block">Catalogue Titles</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Studio Catalogue Titles Table -->
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold text-white mb-0">
+                <i class="bi bi-film text-warning me-2"></i> Movies Produced & Distributed
+            </h5>
+            <p class="text-secondary small mb-0">Titles associated with {{ studio.studio_name }} in CineLibrary.</p>
+        </div>
+        <span class="badge bg-secondary-subtle text-secondary">{{ films|length }} Titles</span>
+    </div>
+
+    {% if films %}
+        <div class="table-responsive">
+            <table class="table table-custom align-middle">
+                <thead>
+                    <tr>
+                        <th>Movie Title</th>
+                        <th>Year</th>
+                        <th>Genre</th>
+                        <th>Rating / IMDb</th>
+                        <th>Studio Role</th>
+                        <th>Available Discs</th>
+                        <th>Total Borrows</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in films %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('movies.details', film_id=f.film_id) }}" class="text-decoration-none text-light fw-bold">
+                                    {{ f.title }}
+                                </a>
+                            </td>
+                            <td class="text-muted small">{{ f.release_year }}</td>
+                            <td class="text-secondary small">{{ f.genre or '—' }}</td>
+                            <td>
+                                <span class="badge bg-dark border text-light small">{{ f.rating }}</span>
+                                {% if f.imdb_score %}
+                                    <span class="badge bg-warning text-dark small"><i class="bi bi-star-fill me-1"></i>{{ f.imdb_score }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary-subtle text-secondary text-capitalize small">
+                                    {{ f.studio_role|replace('_', ' ') }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if f.available_copies > 0 %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        {{ f.available_copies }} / {{ f.total_copies }} ready
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        0 / {{ f.total_copies }} (All Borrowed)
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold text-warning">{{ f.total_borrows }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-film fs-2 mb-2 d-block"></i>
+            No titles are currently credited to this studio in the archive.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
