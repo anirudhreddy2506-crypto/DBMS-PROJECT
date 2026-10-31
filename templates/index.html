@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}CineLibrary — Film Lending & Archive System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+        <!-- Hero Banner -->
+        <div class="glass-card p-4 p-md-5 mb-4 text-center text-md-start">
+            <div class="row align-items-center g-4">
+                <div class="col-md-8">
+                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-3">
+                        <i class="bi bi-shield-check me-1"></i> Phase 2 Active: Role-Based System
+                    </span>
+                    <h1 class="display-4 fw-extrabold text-white mb-3">
+                        Cinema Preservation & <span class="gradient-text-gold">Film Library</span>
+                    </h1>
+                    <p class="lead text-secondary mb-4">
+                        A normalized multi-tenant relational system for physical disc lending, digital streaming rights, and production studio analytics. Powered by MySQL 8.0 & Flask.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3">
+                        {% if current_user.is_authenticated %}
+                            <a href="{{ current_user.primary_dashboard_url }}" class="btn btn-gold btn-lg px-4">
+                                <i class="bi bi-speedometer2 me-2"></i> Open {{ current_user.primary_role|capitalize }} Dashboard
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-gold btn-lg px-4">
+                                <i class="bi bi-box-arrow-in-right me-2"></i> Sign In to Portal
+                            </a>
+                            <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
+                                <i class="bi bi-person-plus me-2"></i> Customer Registration
+                            </a>
+                        {% endif %}
+                        <a href="{{ url_for('health_check') }}" class="btn btn-outline-secondary btn-lg px-3" target="_blank">
+                            <i class="bi bi-activity me-1"></i> Health JSON
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-center">
+                    <div class="p-4 rounded-4" style="background: rgba(245, 158, 11, 0.05); border: 1px dashed rgba(245, 158, 11, 0.3);">
+                        <div class="display-1 mb-2">🎬</div>
+                        <h5 class="fw-bold text-light mb-1">CineLibrary Core</h5>
+                        <p class="text-secondary small mb-3">3NF Normalized Relational Database</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
+                                <i class="bi bi-database-check me-1"></i> MySQL Connected
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Metrics Row (Preserved from Phase 1) -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="glass-card glass-card-hover p-4 text-center">
+                    <div class="stat-value gradient-text-gold">{{ film_count }}</div>
+                    <div class="text-secondary mt-1 fw-medium"><i class="bi bi-camera-reels me-1"></i> Movies in Catalogue</div>
+                    <div class="text-muted small mt-1">Multi-genre archive & credits</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card glass-card-hover p-4 text-center">
+                    <div class="stat-value gradient-text-purple">{{ person_count }}</div>
+                    <div class="text-secondary mt-1 fw-medium"><i class="bi bi-people me-1"></i> Persons in Database</div>
+                    <div class="text-muted small mt-1">Customers, staff, directors & actors</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card glass-card-hover p-4 text-center">
+                    <div class="stat-value text-info">{{ copy_count }}</div>
+                    <div class="text-secondary mt-1 fw-medium"><i class="bi bi-disc me-1"></i> Physical Copies</div>
+                    <div class="text-muted small mt-1">DVD, Blu-ray & 4K media units</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo Accounts & Quick Access Info -->
+        <div class="glass-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold text-white mb-0">
+                    <i class="bi bi-key-fill text-warning me-2"></i> Test Accounts (Phase 2 Demo Credentials)
+                </h5>
+                <span class="badge bg-secondary-subtle text-secondary">Pre-seeded in MySQL</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2);">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="role-badge role-admin">Admin</span>
+                            <small class="text-danger fw-bold">Full Access</small>
+                        </div>
+                        <div class="small fw-semibold text-light">admin@cinelibrary.com</div>
+                        <div class="small text-muted font-monospace">admin123</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2);">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="role-badge role-staff">Staff</span>
+                            <small class="text-primary fw-bold">Desk Ops</small>
+                        </div>
+                        <div class="small fw-semibold text-light">staff@cinelibrary.com</div>
+                        <div class="small text-muted font-monospace">staff123</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2);">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="role-badge role-customer">Customer</span>
+                            <small class="text-success fw-bold">Patron</small>
+                        </div>
+                        <div class="small fw-semibold text-light">rohan@cinelibrary.com</div>
+                        <div class="small text-muted font-monospace">customer123</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3" style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.2);">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="role-badge role-studio_user">Studio User</span>
+                            <small class="text-purple fw-bold">Warner Bros/Universal</small>
+                        </div>
+                        <div class="small fw-semibold text-light">srinivas@studiomax.com</div>
+                        <div class="small text-muted font-monospace">studio123</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Featured Films Showcase -->
+        {% if featured_films %}
+        <div class="glass-card p-4">
+            <h5 class="fw-bold text-white mb-3">
+                <i class="bi bi-star-fill text-warning me-2"></i> Highly Rated Archive Titles
+            </h5>
+            <div class="row g-3">
+                {% for film in featured_films %}
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 rounded-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <h6 class="fw-bold text-light mb-0">{{ film.title }}</h6>
+                                <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ film.imdb_score }}</span>
+                            </div>
+                            <div class="text-muted small mb-2">{{ film.release_year }} • {{ film.rating }}</div>
+                            <div class="small text-secondary">{{ film.genre }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

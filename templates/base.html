@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CineLibrary — Film Lending & Archive System{% endblock %}</title>
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --cin-bg-start: #0c0a1d;
+            --cin-bg-mid: #161233;
+            --cin-bg-end: #1c1445;
+            --cin-card-bg: rgba(255, 255, 255, 0.04);
+            --cin-card-border: rgba(255, 255, 255, 0.08);
+            --cin-accent: #f59e0b;
+            --cin-accent-gradient: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+            --cin-purple-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --cin-cyan-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            --cin-success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--cin-bg-start), var(--cin-bg-mid) 50%, var(--cin-bg-end));
+            min-height: 100vh;
+            color: #f1f5f9;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar-custom {
+            background: rgba(12, 10, 29, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--cin-card-border);
+        }
+
+        .glass-card {
+            background: var(--cin-card-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--cin-card-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-card-hover {
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .glass-card-hover:hover {
+            transform: translateY(-4px);
+            border-color: rgba(245, 158, 11, 0.3);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .gradient-text-gold {
+            background: var(--cin-accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-text-purple {
+            background: var(--cin-purple-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .role-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+        }
+        .role-admin { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .role-staff { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
+        .role-customer { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .role-studio_user { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+
+        .btn-gold {
+            background: var(--cin-accent-gradient);
+            color: #0f172a;
+            font-weight: 600;
+            border: none;
+            transition: filter 0.2s ease, transform 0.2s ease;
+        }
+        .btn-gold:hover {
+            filter: brightness(1.1);
+            color: #000;
+            transform: translateY(-1px);
+        }
+
+        .table-custom {
+            --bs-table-bg: transparent;
+            --bs-table-color: #e2e8f0;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .table-custom th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            font-weight: 600;
+            border-bottom-width: 1px;
+        }
+
+        footer {
+            margin-top: auto;
+            border-top: 1px solid var(--cin-card-border);
+            background: rgba(10, 8, 25, 0.6);
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4" href="{{ url_for('index') }}">
+                <span class="fs-3">🎬</span>
+                <span class="gradient-text-gold">CineLibrary</span>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="{{ url_for('index') }}"><i class="bi bi-house-door me-1"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="{{ url_for('health_check') }}" target="_blank"><i class="bi bi-activity me-1"></i> Health API</a>
+                    </li>
+
+                    {% if current_user.is_authenticated %}
+                        <!-- Role-based Dashboards -->
+                        {% if current_user.roles|length > 1 %}
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle px-3 text-warning" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-speedometer2 me-1"></i> Dashboards ({{ current_user.roles|length }})
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark glass-card border">
+                                    {% if 'admin' in current_user.roles %}
+                                        <li><a class="dropdown-item py-2" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock me-2 text-danger"></i> Admin Dashboard</a></li>
+                                    {% endif %}
+                                    {% if 'staff' in current_user.roles %}
+                                        <li><a class="dropdown-item py-2" href="{{ url_for('staff.dashboard') }}"><i class="bi bi-briefcase me-2 text-primary"></i> Staff Dashboard</a></li>
+                                    {% endif %}
+                                    {% if 'customer' in current_user.roles %}
+                                        <li><a class="dropdown-item py-2" href="{{ url_for('customer.dashboard') }}"><i class="bi bi-film me-2 text-success"></i> Customer Portal</a></li>
+                                    {% endif %}
+                                    {% if 'studio_user' in current_user.roles %}
+                                        <li><a class="dropdown-item py-2" href="{{ url_for('studio.dashboard') }}"><i class="bi bi-building me-2 text-purple"></i> Studio Analytics</a></li>
+                                    {% endif %}
+                                </ul>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link px-3 text-warning" href="{{ current_user.primary_dashboard_url }}">
+                                    <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+
+                <!-- Auth Buttons / User Info -->
+                <div class="d-flex align-items-center gap-3">
+                    {% if current_user.is_authenticated %}
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-secondary small d-none d-md-inline">Signed in as</span>
+                            <span class="fw-semibold text-light">{{ current_user.username }}</span>
+                            {% for role in current_user.roles %}
+                                <span class="role-badge role-{{ role }}">{{ role|replace('_', ' ') }}</span>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Logout Form with CSRF -->
+                        <form action="{{ url_for('auth.logout') }}" method="POST" class="d-inline m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm px-3">
+                                <i class="bi bi-box-arrow-right me-1"></i> Logout
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-sm px-3">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Log In
+                        </a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-gold btn-sm px-3">
+                            <i class="bi bi-person-plus me-1"></i> Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages Container -->
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'danger' else 'danger' }} alert-dismissible fade show glass-card mb-3" role="alert">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if category == 'success' %}
+                                <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            {% elif category == 'danger' %}
+                                <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                            {% elif category == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill text-warning fs-5"></i>
+                            {% else %}
+                                <i class="bi bi-info-circle-fill text-info fs-5"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Page Content -->
+    <main class="container my-4 flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-4 text-center text-muted small">
+        <div class="container">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="text-light fw-bold">🎬 CineLibrary</span> — DBMS Multi-Role Film Archive & Lending System
+                </div>
+                <div>
+                    <span class="badge bg-warning text-dark px-2 py-1 me-2">Phase 2: Auth & Role Dashboards</span>
+                    <span>MySQL 8.0 • Flask 3.0 • Bootstrap 5.3</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

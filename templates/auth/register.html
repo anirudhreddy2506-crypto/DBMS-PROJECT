@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Create Customer Account — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="glass-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <span class="fs-1">🎟️</span>
+                <h2 class="fw-bold text-white mt-2">Join CineLibrary</h2>
+                <p class="text-secondary small">Register for a customer membership to borrow physical films & access digital rights</p>
+                <div class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">
+                    <i class="bi bi-shield-lock me-1"></i> Patron Membership Registration
+                </div>
+            </div>
+
+            <form action="{{ url_for('auth.register') }}" method="POST">
+                <!-- CSRF Token -->
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label for="full_name" class="form-label text-secondary small fw-semibold">Full Legal Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-dark border-secondary-subtle text-light" id="full_name" name="full_name" value="{{ full_name or '' }}" placeholder="e.g. Maya Sundaram" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="email" class="form-label text-secondary small fw-semibold">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control bg-dark border-secondary-subtle text-light" id="email" name="email" value="{{ email or '' }}" placeholder="maya@example.com" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="username" class="form-label text-secondary small fw-semibold">Choose Username <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-dark border-secondary-subtle text-light" id="username" name="username" value="{{ username or '' }}" placeholder="maya_s" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label text-secondary small fw-semibold">Phone Number</label>
+                        <input type="tel" class="form-control bg-dark border-secondary-subtle text-light" id="phone" name="phone" value="{{ phone or '' }}" placeholder="9876543210">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="date_of_birth" class="form-label text-secondary small fw-semibold">Date of Birth</label>
+                        <input type="date" class="form-control bg-dark border-secondary-subtle text-light" id="date_of_birth" name="date_of_birth" value="{{ dob or '' }}">
+                    </div>
+
+                    <div class="col-md-12">
+                        <label for="gender" class="form-label text-secondary small fw-semibold">Gender</label>
+                        <select class="form-select bg-dark border-secondary-subtle text-light" id="gender" name="gender">
+                            <option value="prefer_not_to_say" {% if gender == 'prefer_not_to_say' %}selected{% endif %}>Prefer not to say</option>
+                            <option value="female" {% if gender == 'female' %}selected{% endif %}>Female</option>
+                            <option value="male" {% if gender == 'male' %}selected{% endif %}>Male</option>
+                            <option value="non_binary" {% if gender == 'non_binary' %}selected{% endif %}>Non-binary</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="password" class="form-label text-secondary small fw-semibold">Password <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control bg-dark border-secondary-subtle text-light" id="password" name="password" minlength="6" placeholder="Min. 6 characters" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="confirm_password" class="form-label text-secondary small fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control bg-dark border-secondary-subtle text-light" id="confirm_password" name="confirm_password" minlength="6" placeholder="Re-type password" required>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 rounded-3" style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2);">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check text-warning fs-5"></i>
+                        <span class="text-secondary small">
+                            All new registrations are granted the <strong>Customer</strong> role with a complimentary 1-year basic borrowing plan. Privileged roles (Staff/Admin) are strictly managed by system administrators.
+                        </span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-gold w-100 py-2 fs-6 mt-4 mb-3">
+                    <i class="bi bi-person-check me-1"></i> Complete Registration
+                </button>
+
+                <div class="text-center text-secondary small">
+                    Already have an account?
+                    <a href="{{ url_for('auth.login') }}" class="text-warning text-decoration-none fw-semibold">Sign in here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

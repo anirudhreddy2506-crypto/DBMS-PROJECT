@@ -1,44 +1,68 @@
 """
-app.py — CineLibrary Flask Application Entry Point (Phase 1)
+app.py — CineLibrary Flask Application Entry Point (Phase 2)
 =============================================================
-This is the main Flask application file.
+Main Flask application factory and server startup.
 
-PHASE 1 implements:
-  - Flask app factory with configuration
-  - Database connection integration
-  - A /health endpoint to verify DB connectivity
-  - Placeholder blueprint registration (routes added in later phases)
+PHASE 1:
+  - Database connection integration & teardown
+  - /health endpoint to verify DB connectivity
+  - Root route with live DB metrics
 
-How Flask works:
-  - Flask() creates the web application object
-  - app.config loads settings from config.py
-  - Blueprints are modular route groups (one per feature area)
-  - The database connection is opened per request and closed at the end
+PHASE 2:
+  - Flask-Login integration and session management
+  - Session-based CSRF protection across all forms
+  - Authentication routes (register, login, logout)
+  - Role-based blueprints for Admin, Staff, Customer, and Studio User
+  - 403 / 404 custom error pages
 """
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, redirect, url_for
+from flask_login import LoginManager, current_user
 from config import Config
 from db.connection import init_db_extension, query_db
+from services.auth_service import load_user_by_id
+from services.csrf import init_csrf
 
 
 def create_app():
     """
     Application Factory Pattern.
-    
     Creates and configures the Flask application.
-    Using a factory function (instead of creating the app at module level)
-    makes it easier to test and to create multiple instances.
     """
     app = Flask(__name__)
     app.config.from_object(Config)
 
-    # Register the database teardown function
-    # This ensures DB connections are closed at the end of every request
+    # 1. Database teardown registration (per-request DB connection)
     init_db_extension(app)
 
+    # 2. CSRF Protection
+    init_csrf(app)
+
+    # 3. Flask-Login Setup
+    login_manager = LoginManager()
+    login_manager.login_view = 'auth.login'
+    login_manager.login_message = "Please log in to access this page."
+    login_manager.login_message_category = "warning"
+    login_manager.init_app(app)
+
+    @login_manager.user_loader
+    def user_loader(user_id):
+        try:
+            return load_user_by_id(int(user_id))
+        except (ValueError, TypeError):
+            return None
+
+    # 4. Custom Error Handlers
+    @app.errorhandler(403)
+    def forbidden(e):
+        return render_template('errors/403.html', error=e), 403
+
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template('errors/404.html', error=e), 404
+
     # =========================================================================
-    # HEALTH CHECK ENDPOINT
-    # Tests that Flask is running AND the database is reachable
+    # HEALTH CHECK ENDPOINT (Preserved from Phase 1)
     # =========================================================================
     @app.route('/health')
     def health_check():
@@ -57,76 +81,59 @@ def create_app():
             }), 500
 
     # =========================================================================
-    # PHASE 1 ROOT ROUTE — simple welcome page
+    # ROOT ROUTE — CineLibrary Portal & Phase 1 Compatibility
     # =========================================================================
     @app.route('/')
     def index():
-        """Temporary root route for Phase 1 testing."""
+        """Welcome landing page showing live library statistics."""
         try:
-            # Test a real database query
-            film_count = query_db("SELECT COUNT(*) AS cnt FROM films", one=True)
-            person_count = query_db("SELECT COUNT(*) AS cnt FROM persons", one=True)
-            copy_count = query_db("SELECT COUNT(*) AS cnt FROM physical_copies", one=True)
-            return render_template('phase1_test.html',
-                film_count=film_count['cnt'],
-                person_count=person_count['cnt'],
-                copy_count=copy_count['cnt'])
+            film_count = query_db("SELECT COUNT(*) AS cnt FROM films WHERE is_active = TRUE", one=True)['cnt']
+            person_count = query_db("SELECT COUNT(*) AS cnt FROM persons", one=True)['cnt']
+            copy_count = query_db("SELECT COUNT(*) AS cnt FROM physical_copies", one=True)['cnt']
+            featured_films = query_db(
+                "SELECT title, release_year, genre, rating, imdb_score FROM films WHERE is_active = TRUE ORDER BY imdb_score DESC LIMIT 6"
+            )
+            return render_template(
+                'index.html',
+                film_count=film_count,
+                person_count=person_count,
+                copy_count=copy_count,
+                featured_films=featured_films
+            )
         except Exception as e:
-            return f"<h1>CineLibrary Phase 1</h1><p>DB not yet seeded or error: {e}</p>", 200
+            return f"<h1>CineLibrary</h1><p>DB error: {e}</p>", 200
 
     # =========================================================================
-    # BLUEPRINT REGISTRATION (stubs — to be filled in future phases)
+    # BLUEPRINT REGISTRATION (Phase 2 Auth & Dashboards)
     # =========================================================================
-    # Phase 2: Auth routes
-    try:
-        from routes.auth import auth_bp
-        app.register_blueprint(auth_bp)
-    except ImportError:
-        pass
+    from routes.auth import auth_bp
+    app.register_blueprint(auth_bp)
 
-    # Phase 2: Admin routes
-    try:
-        from routes.admin import admin_bp
-        app.register_blueprint(admin_bp, url_prefix='/admin')
-    except ImportError:
-        pass
+    from routes.admin import admin_bp
+    app.register_blueprint(admin_bp, url_prefix='/admin')
 
-    # Phase 2: Staff routes
-    try:
-        from routes.staff import staff_bp
-        app.register_blueprint(staff_bp, url_prefix='/staff')
-    except ImportError:
-        pass
+    from routes.staff import staff_bp
+    app.register_blueprint(staff_bp, url_prefix='/staff')
 
-    # Phase 2: Customer routes
-    try:
-        from routes.customer import customer_bp
-        app.register_blueprint(customer_bp, url_prefix='/customer')
-    except ImportError:
-        pass
+    from routes.customer import customer_bp
+    app.register_blueprint(customer_bp, url_prefix='/customer')
 
-    # Phase 2: Studio routes
-    try:
-        from routes.studio import studio_bp
-        app.register_blueprint(studio_bp, url_prefix='/studio')
-    except ImportError:
-        pass
+    from routes.studio import studio_bp
+    app.register_blueprint(studio_bp, url_prefix='/studio')
 
-    # Phase 3: Movie catalogue routes
+    # Future phases placeholder registrations
     try:
         from routes.movies import movies_bp
         app.register_blueprint(movies_bp, url_prefix='/movies')
     except ImportError:
         pass
 
-    # Phase 4: Loan/borrowing routes
     try:
         from routes.loans import loans_bp
         app.register_blueprint(loans_bp, url_prefix='/loans')
     except ImportError:
         pass
 
-    # Phase 6: Reports routes
     try:
         from routes.reports import reports_bp
         app.register_blueprint(reports_bp, url_prefix='/reports')
@@ -140,9 +147,6 @@ def create_app():
 app = create_app()
 
 if __name__ == '__main__':
-    # Run Flask development server
-    # debug=True enables auto-reload on code changes
-    # host='0.0.0.0' makes it accessible from your local network (optional)
     app.run(
         host='127.0.0.1',
         port=5000,
