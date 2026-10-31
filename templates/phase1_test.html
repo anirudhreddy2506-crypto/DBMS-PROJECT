@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineLibrary — Phase 1 Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            color: #ffffff;
+        }
+        .hero-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3rem;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .badge-success-custom {
+            background: linear-gradient(90deg, #11998e, #38ef7d);
+            color: #000;
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .phase-badge {
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            color: #000;
+            padding: 0.3rem 0.8rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        h1 { font-weight: 800; font-size: 3rem; }
+        .logo-icon { font-size: 3rem; }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="hero-card">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <div class="logo-icon">🎬</div>
+                    <h1 class="mt-2">CineLibrary</h1>
+                    <p class="text-muted fs-5">Multi-role Film Library & Lending Management System</p>
+                    <span class="phase-badge">PHASE 1 — Database Setup Complete</span>
+                </div>
+
+                <!-- Status Banner -->
+                <div class="alert mt-4" style="background: rgba(56,239,125,0.1); border: 1px solid #38ef7d; border-radius: 12px;">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge-success-custom">✅ CONNECTED</span>
+                        <span>Flask application is running and MySQL database is reachable.</span>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="row g-3 mt-3">
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ film_count }}</div>
+                            <div class="text-muted mt-1">Movies in Catalogue</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ person_count }}</div>
+                            <div class="text-muted mt-1">Persons in Database</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ copy_count }}</div>
+                            <div class="text-muted mt-1">Physical Copies</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- What's implemented -->
+                <div class="mt-4">
+                    <h5 class="mb-3" style="color:#ffd200">✅ Phase 1 Deliverables</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">📁 <strong>Project folder structure</strong> — All directories and config files created</li>
+                        <li class="mb-2">🗄️ <strong>Database schema</strong> — 13 normalized tables (3NF), views, stored procedures, triggers</li>
+                        <li class="mb-2">🔗 <strong>Database connection</strong> — mysql-connector-python, per-request connection via Flask g</li>
+                        <li class="mb-2">🌱 <strong>Sample data</strong> — 17 films, 23 persons, 24 physical copies, memberships, loans</li>
+                        <li class="mb-2">🔐 <strong>Security</strong> — .env for credentials, .gitignore configured</li>
+                        <li class="mb-2">📜 <strong>ER Diagram</strong> — Mermaid format in docs/ER_Diagram.md</li>
+                        <li class="mb-2">📖 <strong>Documentation</strong> — Database design, data dictionary, normalization explained</li>
+                    </ul>
+                </div>
+
+                <!-- Next Steps -->
+                <div class="mt-4 p-3" style="background: rgba(247,151,30,0.1); border-radius: 12px; border: 1px solid rgba(247,151,30,0.3);">
+                    <h6 style="color:#ffd200">➡️ Ready for Phase 2</h6>
+                    <p class="mb-0 text-muted small">Next: Authentication system (login, register, role-based dashboards)</p>
+                </div>
+
+                <!-- Links -->
+                <div class="mt-3 text-center">
+                    <a href="/health" class="btn btn-outline-light btn-sm me-2">🔍 Health Check (JSON)</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
