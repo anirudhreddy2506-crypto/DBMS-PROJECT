@@ -131,17 +131,11 @@ def create_app():
     from routes.studios import studios_bp
     app.register_blueprint(studios_bp, url_prefix='/studios')
 
-    try:
-        from routes.loans import loans_bp
-        app.register_blueprint(loans_bp, url_prefix='/loans')
-    except ImportError:
-        pass
+    from routes.loans import loans_bp
+    app.register_blueprint(loans_bp, url_prefix='/loans')
 
-    try:
-        from routes.reports import reports_bp
-        app.register_blueprint(reports_bp, url_prefix='/reports')
-    except ImportError:
-        pass
+    from routes.reports import reports_bp
+    app.register_blueprint(reports_bp, url_prefix='/reports')
 
     return app
 

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Loan History — {{ person.full_name }} — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-clock-history me-2"></i>Loan History
+    </h1>
+    <p class="text-muted small mb-0">{{ person.full_name }} · {{ person.email }}</p>
+  </div>
+  <a href="{{ url_for('loans.index') }}" class="btn btn-outline-light">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+</div>
+
+<!-- Membership Summary -->
+{% if membership %}
+<div class="glass-card p-4 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-md-3">
+      <div class="small text-muted">Plan</div>
+      <div class="fw-bold">{{ membership.membership_type | title }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Status</div>
+      <span class="badge {% if membership.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+        {{ membership.status | title }}
+      </span>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Expires</div>
+      <div>{{ membership.end_date.strftime('%B %d, %Y') if membership.end_date else '—' }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Loan Limit</div>
+      <div>{{ membership.max_loans_allowed }} per plan</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- History Table -->
+<div class="glass-card p-4">
+  {% if history %}
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Loan #</th><th>Film</th><th>Barcode / Format</th>
+          <th>Checked Out</th><th>Due Date</th><th>Returned</th><th>Fee</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in history %}
+        <tr>
+          <td><span class="badge bg-secondary">#{{ loan.loan_id }}</span></td>
+          <td>
+            <a href="{{ url_for('movies.details', film_id=loan.film_id) }}" class="text-light text-decoration-none fw-semibold">
+              {{ loan.film_title }}
+            </a>
+          </td>
+          <td>
+            <code class="text-warning small">{{ loan.barcode }}</code>
+            <div class="small text-muted">{{ loan.format }}</div>
+          </td>
+          <td class="small">{{ loan.checked_out.strftime('%b %d, %Y') if loan.checked_out else '—' }}</td>
+          <td class="small {% if loan.currently_overdue %}text-danger fw-bold{% endif %}">
+            {{ loan.due_date.strftime('%b %d, %Y') if loan.due_date else '—' }}
+          </td>
+          <td class="small">{{ loan.returned_at.strftime('%b %d, %Y') if loan.returned_at else '—' }}</td>
+          <td>
+            {% if loan.overdue_fee and loan.overdue_fee > 0 %}
+            <span class="text-warning">${{ '%.2f' | format(loan.overdue_fee | float) }}</span>
+            {% else %}
+            <span class="text-muted">$0.00</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if loan.returned_at is none %}
+              {% if loan.currently_overdue %}
+              <span class="badge bg-danger">Overdue</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Active</span>
+              {% endif %}
+            {% elif loan.is_overdue %}
+            <span class="badge bg-secondary">Returned Late</span>
+            {% else %}
+            <span class="badge bg-success">Returned On-Time</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-4">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>No loan history found.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

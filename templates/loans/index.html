@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Loans Management — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-arrow-left-right me-2"></i>Loan Management
+    </h1>
+    <p class="text-muted small mb-0">Check out and return physical copies</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('loans.checkout') }}" class="btn btn-gold px-4">
+      <i class="bi bi-bag-plus me-2"></i>New Checkout
+    </a>
+    <a href="{{ url_for('loans.memberships') }}" class="btn btn-outline-light">
+      <i class="bi bi-card-list me-1"></i>Memberships
+    </a>
+    <a href="{{ url_for('loans.overdue') }}" class="btn btn-outline-danger">
+      <i class="bi bi-exclamation-triangle me-1"></i>Overdue ({{ overdue_count }})
+    </a>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value gradient-text-gold">{{ active_count }}</div>
+      <div class="text-muted small mt-1">Active Loans</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-danger">{{ overdue_count }}</div>
+      <div class="text-muted small mt-1">Overdue</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-success">{{ active_count - overdue_count }}</div>
+      <div class="text-muted small mt-1">On-Time</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-info">{{ overdue_loans | sum(attribute='days_overdue') if overdue_loans else 0 }}</div>
+      <div class="text-muted small mt-1">Total Days Overdue</div>
+    </div>
+  </div>
+</div>
+
+<!-- Active Loans Table -->
+<div class="glass-card p-4 mb-4">
+  <h5 class="fw-semibold mb-3"><i class="bi bi-clock-history me-2 text-warning"></i>Active Loans</h5>
+  {% if active_loans %}
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Loan #</th><th>Film</th><th>Barcode</th><th>Format</th>
+          <th>Customer</th><th>Checked Out</th><th>Due Date</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in active_loans %}
+        <tr {% if loan.is_overdue %}class="table-danger bg-opacity-25"{% endif %}>
+          <td><span class="badge bg-secondary">#{{ loan.loan_id }}</span></td>
+          <td>
+            <a href="{{ url_for('movies.details', film_id=loan.film_id) }}" class="text-light fw-semibold text-decoration-none">
+              {{ loan.film_title }}
+            </a>
+          </td>
+          <td><code class="text-warning">{{ loan.barcode }}</code></td>
+          <td><span class="badge bg-dark border">{{ loan.format }}</span></td>
+          <td>
+            <div>{{ loan.customer_name }}</div>
+            <div class="text-muted small">{{ loan.customer_email }}</div>
+          </td>
+          <td class="small">{{ loan.checked_out.strftime('%b %d, %Y') if loan.checked_out else '—' }}</td>
+          <td class="small {% if loan.is_overdue %}text-danger fw-bold{% endif %}">
+            {{ loan.due_date.strftime('%b %d, %Y') if loan.due_date else '—' }}
+            {% if loan.is_overdue %}
+              <br><span class="badge bg-danger">{{ loan.days_overdue }}d overdue</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if loan.is_overdue %}
+              <span class="badge bg-danger">Overdue</span>
+            {% else %}
+              <span class="badge bg-success">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('loans.process_return', loan_id=loan.loan_id) }}" class="btn btn-outline-warning btn-sm">
+              <i class="bi bi-arrow-return-left me-1"></i>Return
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-4">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>No active loans at the moment.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

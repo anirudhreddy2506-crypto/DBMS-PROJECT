@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Overdue Loans — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 text-danger">
+      <i class="bi bi-exclamation-triangle me-2"></i>Overdue Loans
+    </h1>
+    <p class="text-muted small mb-0">{{ overdue_loans | length }} overdue items — Total fees: <strong class="text-warning">${{ '%.2f' | format(total_fee) }}</strong></p>
+  </div>
+  <a href="{{ url_for('loans.index') }}" class="btn btn-outline-light">
+    <i class="bi bi-arrow-left me-1"></i>Back to Loans
+  </a>
+</div>
+
+{% if overdue_loans %}
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Loan #</th><th>Film</th><th>Barcode</th>
+          <th>Customer</th><th>Phone</th>
+          <th>Due Date</th><th>Days Overdue</th><th>Est. Fee</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in overdue_loans %}
+        <tr class="border-start border-danger border-3">
+          <td><span class="badge bg-danger">#{{ loan.loan_id }}</span></td>
+          <td>
+            <a href="{{ url_for('movies.details', film_id=loan.film_id) }}" class="text-light fw-semibold text-decoration-none">
+              {{ loan.film_title }}
+            </a>
+          </td>
+          <td><code class="text-warning">{{ loan.barcode }}</code><br><span class="small text-muted">{{ loan.format }}</span></td>
+          <td>
+            <div class="fw-semibold">{{ loan.customer_name }}</div>
+            <div class="small text-muted">{{ loan.customer_email }}</div>
+          </td>
+          <td class="small">{{ loan.customer_phone or '—' }}</td>
+          <td class="text-danger fw-bold small">{{ loan.due_date.strftime('%b %d, %Y') if loan.due_date else '—' }}</td>
+          <td>
+            <span class="badge bg-danger fs-6">{{ loan.days_overdue }}d</span>
+          </td>
+          <td class="text-warning fw-bold">${{ loan.calculated_overdue_fee }}</td>
+          <td>
+            <a href="{{ url_for('loans.process_return', loan_id=loan.loan_id) }}" class="btn btn-outline-warning btn-sm">
+              <i class="bi bi-arrow-return-left me-1"></i>Return
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="glass-card p-5 text-center">
+  <i class="bi bi-check-circle-fill text-success display-4 d-block mb-3"></i>
+  <h4 class="fw-semibold">No Overdue Loans!</h4>
+  <p class="text-muted">All physical copies have been returned on time.</p>
+  <a href="{{ url_for('loans.index') }}" class="btn btn-gold mt-2">View All Loans</a>
+</div>
+{% endif %}
+{% endblock %}

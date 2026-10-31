@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Process Return — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-arrow-return-left me-2"></i>Process Return
+    </h1>
+    <p class="text-muted small mb-0">Loan #{{ loan.loan_id }}</p>
+  </div>
+  <a href="{{ url_for('loans.index') }}" class="btn btn-outline-light">
+    <i class="bi bi-arrow-left me-1"></i>Back to Loans
+  </a>
+</div>
+
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-7">
+    <!-- Loan Summary Card -->
+    <div class="glass-card p-4 mb-4">
+      <h5 class="fw-semibold mb-4"><i class="bi bi-info-circle me-2 text-info"></i>Loan Summary</h5>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="small text-muted">Film</div>
+          <div class="fw-semibold">{{ loan.film_title }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="small text-muted">Barcode / Format</div>
+          <div><code class="text-warning">{{ loan.barcode }}</code> · {{ loan.format }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="small text-muted">Customer</div>
+          <div class="fw-semibold">{{ loan.customer_name }}</div>
+          <div class="small text-muted">{{ loan.customer_email }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="small text-muted">Checked Out</div>
+          <div>{{ loan.checked_out.strftime('%B %d, %Y') if loan.checked_out else '—' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="small text-muted">Due Date</div>
+          <div class="{% if days_overdue > 0 %}text-danger fw-bold{% endif %}">
+            {{ loan.due_date.strftime('%B %d, %Y') if loan.due_date else '—' }}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="small text-muted">Overdue Status</div>
+          {% if days_overdue > 0 %}
+          <div class="text-danger fw-bold">{{ days_overdue }} days overdue</div>
+          <div class="text-warning">Estimated fee: ${{ est_fee }}</div>
+          {% else %}
+          <div class="text-success">Returned on time ✓</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if days_overdue > 0 %}
+    <div class="alert alert-danger glass-card border-danger mb-4">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <strong>Overdue!</strong> This copy is {{ days_overdue }} day(s) late.
+      An overdue fee of <strong>${{ est_fee }}</strong> will be recorded ({{ days_overdue }} × $1.50/day).
+    </div>
+    {% endif %}
+
+    <!-- Return Form -->
+    <div class="glass-card p-4">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-check-circle me-2 text-success"></i>Confirm Return</h5>
+      <form method="POST" action="{{ url_for('loans.process_return', loan_id=loan.loan_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-4">
+          <label class="form-label fw-semibold small text-muted">Condition Notes (optional)</label>
+          <input type="text" name="notes" class="form-control bg-dark text-light border-secondary"
+                 placeholder="e.g. Light scratches on disc, case damaged...">
+        </div>
+        <div class="d-flex gap-3">
+          <button type="submit" class="btn btn-success flex-grow-1 py-2 fw-semibold">
+            <i class="bi bi-check-circle me-2"></i>
+            {% if days_overdue > 0 %}Process Return & Record Fee{% else %}Process Return{% endif %}
+          </button>
+          <a href="{{ url_for('loans.index') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

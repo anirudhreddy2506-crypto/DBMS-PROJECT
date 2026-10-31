@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Library Reports — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-bar-chart me-2"></i>Library Reports
+    </h1>
+    <p class="text-muted small mb-0">Real-time analytics from the MySQL database</p>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-danger">{{ overdue_summary.overdue_count or 0 }}</div>
+      <div class="text-muted small mt-1">Overdue Loans</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-warning">${{ overdue_summary.total_fees or '0.00' }}</div>
+      <div class="text-muted small mt-1">Pending Overdue Fees</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-success">${{ revenue.total_collected or '0.00' }}</div>
+      <div class="text-muted small mt-1">Fees Collected</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-info">{{ revenue.overdue_loans_total or 0 }}</div>
+      <div class="text-muted small mt-1">Total Overdue Events</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Most Borrowed Films -->
+  <div class="col-lg-7">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Most Borrowed Films</h5>
+      {% if most_borrowed %}
+      <div class="table-responsive">
+        <table class="table table-custom table-hover align-middle">
+          <thead>
+            <tr><th>#</th><th>Film</th><th>Genre</th><th>Borrows</th><th>Currently Out</th></tr>
+          </thead>
+          <tbody>
+            {% for film in most_borrowed %}
+            <tr>
+              <td class="text-muted small">{{ loop.index }}</td>
+              <td>
+                <a href="{{ url_for('movies.details', film_id=film.film_id) }}" class="text-light text-decoration-none fw-semibold">
+                  {{ film.title }}
+                </a>
+              </td>
+              <td><span class="badge bg-dark border border-secondary small">{{ film.genre or '—' }}</span></td>
+              <td><span class="badge bg-warning text-dark">{{ film.borrow_count }}</span></td>
+              <td>
+                {% if film.currently_out > 0 %}
+                <span class="badge bg-danger">{{ film.currently_out }}</span>
+                {% else %}
+                <span class="text-muted">0</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-4">No borrow data yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-lg-5">
+    <!-- Copy Status Breakdown -->
+    <div class="glass-card p-4 mb-4">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-pie-chart me-2 text-info"></i>Copy Status Breakdown</h5>
+      {% for cs in copy_status %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-secondary">
+        <span class="text-capitalize">{{ cs.copy_status }}</span>
+        <span class="badge 
+          {% if cs.copy_status == 'available' %}bg-success
+          {% elif cs.copy_status == 'borrowed' %}bg-warning text-dark
+          {% elif cs.copy_status == 'damaged' %}bg-danger
+          {% else %}bg-secondary{% endif %}">
+          {{ cs.count }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Membership Breakdown -->
+    <div class="glass-card p-4">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-card-list me-2 text-purple"></i>Memberships</h5>
+      {% for mb in membership_breakdown %}
+      <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary">
+        <div>
+          <span class="text-capitalize">{{ mb.membership_type }}</span>
+          <span class="badge ms-1 {% if mb.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+            {{ mb.status }}
+          </span>
+        </div>
+        <span class="fw-semibold">{{ mb.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Top Customers -->
+<div class="glass-card p-4 mt-4">
+  <h5 class="fw-semibold mb-3"><i class="bi bi-people me-2 text-success"></i>Top Borrowers</h5>
+  {% if top_customers %}
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle">
+      <thead>
+        <tr><th>Customer</th><th>Total Loans</th><th>Active</th><th>Fees Paid</th></tr>
+      </thead>
+      <tbody>
+        {% for cust in top_customers %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ cust.full_name }}</div>
+            <div class="small text-muted">{{ cust.email }}</div>
+          </td>
+          <td><span class="badge bg-dark border border-secondary">{{ cust.total_loans }}</span></td>
+          <td>
+            {% if cust.active_loans > 0 %}
+            <span class="badge bg-warning text-dark">{{ cust.active_loans }}</span>
+            {% else %}
+            <span class="text-muted">0</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if cust.total_fees and cust.total_fees > 0 %}
+            <span class="text-warning">${{ '%.2f' | format(cust.total_fees | float) }}</span>
+            {% else %}
+            <span class="text-muted">$0.00</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Recent Loan Trends -->
+{% if loan_trends %}
+<div class="glass-card p-4 mt-4">
+  <h5 class="fw-semibold mb-3"><i class="bi bi-graph-up me-2 text-cyan"></i>Monthly Loan Volume</h5>
+  <div class="row g-3">
+    {% for trend in loan_trends | reverse %}
+    <div class="col-md-2 col-4">
+      <div class="glass-card p-3 text-center">
+        <div class="h4 fw-bold gradient-text-gold">{{ trend.loans }}</div>
+        <div class="small text-muted">{{ trend.month }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

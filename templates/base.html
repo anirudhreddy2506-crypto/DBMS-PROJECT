@@ -156,6 +156,14 @@
                     <li class="nav-item">
                         <a class="nav-link px-3" href="{{ url_for('health_check') }}" target="_blank"><i class="bi bi-activity me-1"></i> Health API</a>
                     </li>
+                    {% if current_user.is_authenticated and current_user.has_any_role('staff','admin') %}
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="{{ url_for('loans.index') }}"><i class="bi bi-arrow-left-right me-1"></i> Loans</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="{{ url_for('reports.index') }}"><i class="bi bi-bar-chart me-1"></i> Reports</a>
+                    </li>
+                    {% endif %}
 
                     {% if current_user.is_authenticated %}
                         <!-- Role-based Dashboards -->
@@ -258,7 +266,7 @@
                     <span class="text-light fw-bold">🎬 CineLibrary</span> — DBMS Multi-Role Film Archive & Lending System
                 </div>
                 <div>
-                    <span class="badge bg-warning text-dark px-2 py-1 me-2">Phase 2: Auth & Role Dashboards</span>
+                    <span class="badge bg-warning text-dark px-2 py-1 me-2">Phase 4: Lending &amp; Memberships</span>
                     <span>MySQL 8.0 • Flask 3.0 • Bootstrap 5.3</span>
                 </div>
             </div>

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Checkout Copy — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-bag-plus me-2"></i>Check Out a Copy
+    </h1>
+    <p class="text-muted small mb-0">Issue a physical copy to a registered customer</p>
+  </div>
+  <a href="{{ url_for('loans.index') }}" class="btn btn-outline-light">
+    <i class="bi bi-arrow-left me-1"></i>Back to Loans
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Customer & Copy Selection Form -->
+  <div class="col-lg-7">
+    <div class="glass-card p-4">
+      <h5 class="fw-semibold mb-4"><i class="bi bi-person-check me-2 text-success"></i>Checkout Details</h5>
+      <form method="POST" action="{{ url_for('loans.checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Customer Select -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
+          <select name="person_id" id="person_id" class="form-select bg-dark text-light border-secondary" required
+                  onchange="window.location.href='{{ url_for('loans.checkout') }}?person_id='+this.value">
+            <option value="">— Select customer —</option>
+            {% for p in persons %}
+            <option value="{{ p.person_id }}" {% if selected_person and selected_person.person_id == p.person_id %}selected{% endif %}>
+              {{ p.full_name }} ({{ p.email }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Person Membership Info -->
+        {% if selected_person %}
+        <div class="glass-card p-3 mb-4 {% if person_membership %}border-success{% else %}border-danger{% endif %}" style="border: 1px solid;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-semibold">{{ selected_person.full_name }}</div>
+              <div class="small text-muted">{{ selected_person.email }}</div>
+            </div>
+            {% if person_membership %}
+            <div class="text-end">
+              <span class="badge bg-success">{{ person_membership.membership_type | title }} Member</span>
+              <div class="small text-muted mt-1">{{ person_membership.days_remaining }}d remaining</div>
+              <div class="small text-info">Loan limit: {{ person_membership.max_loans_allowed }}</div>
+            </div>
+            {% else %}
+            <span class="badge bg-danger">No Active Membership</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Copy Selection -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Physical Copy <span class="text-danger">*</span></label>
+          <select name="copy_id" class="form-select bg-dark text-light border-secondary" required>
+            <option value="">— Select available copy —</option>
+            {% for copy in available_copies %}
+            <option value="{{ copy.copy_id }}">
+              {{ copy.film_title }} | {{ copy.format }} | {{ copy.barcode }}
+            </option>
+            {% endfor %}
+          </select>
+          {% if not available_copies %}
+          <div class="form-text text-warning">No copies available. Use the filter below to search.</div>
+          {% endif %}
+        </div>
+
+        <!-- Filter by Film -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold small text-muted">Filter by Barcode</label>
+          <div class="input-group">
+            <input type="text" class="form-control bg-dark text-light border-secondary"
+                   name="barcode_filter" placeholder="CL-DVD-001" id="barcodeFilter">
+            <button type="button" class="btn btn-outline-secondary"
+                    onclick="window.location.href='{{ url_for('loans.checkout') }}?barcode='+document.getElementById('barcodeFilter').value">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loan Period -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Loan Period (days)</label>
+          <select name="loan_days" class="form-select bg-dark text-light border-secondary">
+            <option value="7">7 days</option>
+            <option value="14" selected>14 days (default)</option>
+            <option value="21">21 days</option>
+            <option value="30">30 days</option>
+          </select>
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold small text-muted">Notes (optional)</label>
+          <input type="text" name="notes" class="form-control bg-dark text-light border-secondary"
+                 placeholder="Special instructions...">
+        </div>
+
+        <button type="submit" class="btn btn-gold w-100 py-2 fw-semibold">
+          <i class="bi bi-bag-check me-2"></i>Confirm Checkout
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right: Available Copies List -->
+  <div class="col-lg-5">
+    <div class="glass-card p-4">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-collection me-2 text-warning"></i>Available Copies</h5>
+      {% if available_copies %}
+      <div style="max-height: 400px; overflow-y:auto;">
+        {% for copy in available_copies %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-secondary">
+          <div>
+            <div class="fw-semibold small">{{ copy.film_title }}</div>
+            <code class="text-warning small">{{ copy.barcode }}</code>
+          </div>
+          <span class="badge bg-dark border border-secondary">{{ copy.format }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-4">
+        <i class="bi bi-collection fs-2 d-block mb-2"></i>
+        <div>No available copies found.</div>
+        {% if copy_barcode %}<div class="small">Searched: "{{ copy_barcode }}"</div>{% endif %}
+      </div>
+      {% endif %}
+      <div class="mt-3 text-muted small">
+        <i class="bi bi-info-circle me-1"></i>{{ available_copies | length }} copies available
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

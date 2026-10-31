@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Membership Management — CineLibrary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
+      <i class="bi bi-card-list me-2"></i>Membership Management
+    </h1>
+    <p class="text-muted small mb-0">Register and manage customer memberships</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('loans.index') }}" class="btn btn-outline-light">
+      <i class="bi bi-arrow-left me-1"></i>Back to Loans
+    </a>
+    <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#createModal">
+      <i class="bi bi-plus-circle me-1"></i>New Membership
+    </button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value gradient-text-gold">{{ stats.total }}</div>
+      <div class="text-muted small mt-1">Total</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-success">{{ stats.active }}</div>
+      <div class="text-muted small mt-1">Active</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      <div class="stat-value text-warning">{{ stats.expired }}</div>
+      <div class="text-muted small mt-1">Expired</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="glass-card p-4 text-center">
+      {% set by_type = stats.by_type %}
+      <div class="stat-value text-info">
+        {% for t in by_type %}{% if loop.first %}{{ t.count }}{% endif %}{% endfor %}
+      </div>
+      <div class="text-muted small mt-1">
+        {% for t in by_type %}{% if loop.first %}{{ t.membership_type | title }}{% endif %}{% endfor %} members
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Members Table -->
+<div class="glass-card p-4">
+  <div class="table-responsive">
+    <table class="table table-custom table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Customer</th><th>Plan</th><th>Status</th>
+          <th>Expires</th><th>Days Left</th><th>Loans</th><th>Limit</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ m.full_name }}</div>
+            <div class="small text-muted">{{ m.email }}</div>
+          </td>
+          <td>
+            <span class="badge 
+              {% if m.membership_type == 'premium' %}bg-warning text-dark
+              {% elif m.membership_type == 'standard' %}bg-info text-dark
+              {% else %}bg-secondary{% endif %}">
+              {{ m.membership_type | title }}
+            </span>
+          </td>
+          <td>
+            {% if m.status == 'active' %}
+            <span class="badge bg-success">Active</span>
+            {% elif m.status == 'expired' %}
+            <span class="badge bg-danger">Expired</span>
+            {% else %}
+            <span class="badge bg-secondary">{{ m.status | title }}</span>
+            {% endif %}
+          </td>
+          <td class="small">{{ m.end_date.strftime('%b %d, %Y') if m.end_date else '—' }}</td>
+          <td>
+            {% if m.days_remaining is not none %}
+              {% if m.days_remaining < 0 %}
+              <span class="text-danger small">Expired {{ m.days_remaining | abs }} days ago</span>
+              {% elif m.days_remaining < 30 %}
+              <span class="text-warning small">{{ m.days_remaining }} days</span>
+              {% else %}
+              <span class="text-muted small">{{ m.days_remaining }} days</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <span class="badge bg-dark border {% if m.active_loans > 0 %}border-warning{% else %}border-secondary{% endif %}">
+              {{ m.active_loans }}
+            </span>
+          </td>
+          <td class="text-muted small">{{ m.max_loans_allowed }}</td>
+          <td>
+            {% if m.status == 'active' %}
+            <form method="POST" action="{{ url_for('loans.upgrade_membership_route', membership_id=m.membership_id) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="plan" class="form-select form-select-sm bg-dark text-light border-secondary" style="width:120px;">
+                {% for plan_key in MEMBERSHIP_PLANS %}
+                <option value="{{ plan_key }}" {% if plan_key == m.membership_type %}disabled{% endif %}>
+                  {{ plan_key | title }}
+                </option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline-info btn-sm">
+                <i class="bi bi-arrow-up-circle"></i>
+              </button>
+            </form>
+            {% else %}
+            <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Membership Modal -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-card border-0">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title fw-bold">New Membership</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" action="{{ url_for('loans.create_membership_route') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Customer ID</label>
+            <input type="number" name="person_id" class="form-control bg-dark text-light border-secondary"
+                   placeholder="Enter person_id" required>
+            <div class="form-text text-muted">Find the person_id in the staff dashboard customer list.</div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Membership Plan</label>
+            <select name="plan" class="form-select bg-dark text-light border-secondary">
+              {% for plan_key, plan_info in MEMBERSHIP_PLANS.items() %}
+              <option value="{{ plan_key }}">{{ plan_key | title }} (max {{ plan_info.max_loans }} loans)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-gold w-100">
+            <i class="bi bi-plus-circle me-2"></i>Create Membership
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

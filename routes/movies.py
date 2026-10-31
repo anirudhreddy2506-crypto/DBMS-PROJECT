@@ -42,7 +42,7 @@ def catalogue():
         'only_available': request.args.get('only_available', '')
     }
 
-    result = get_catalogue_movies(page=page, per_page=12, filters=search_params)
+    result = get_catalogue_movies(page=page, per_page=24, filters=search_params)
 
     # Lookup distinct values for filter drop-downs
     languages = query_db("SELECT DISTINCT language FROM films WHERE is_active = TRUE ORDER BY language")
