@@ -1,175 +1,340 @@
 {% extends 'base.html' %}
-{% block title %}Library Reports — CineLibrary{% endblock %}
+{% block title %}Library Reports & Analytics — CineLibrary{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1 gradient-text-gold">
-      <i class="bi bi-bar-chart me-2"></i>Library Reports
-    </h1>
-    <p class="text-muted small mb-0">Real-time analytics from the MySQL database</p>
+    <h1 class="h3 fw-bold mb-1 gradient-text-gold"><i class="bi bi-bar-chart-line me-2"></i>Library Reports & Analytics</h1>
+    <p class="text-muted small mb-0">Real-time circulation metrics & database intelligence</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.physical_reports') }}" class="btn btn-sm btn-outline-warning"><i class="bi bi-disc me-1"></i>Physical</a>
+    <a href="{{ url_for('reports.digital_reports') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-broadcast me-1"></i>Digital</a>
+    <a href="{{ url_for('reports.membership_reports') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-person-badge me-1"></i>Members</a>
+    {% if 'studio_user' in current_user.roles or 'admin' in current_user.roles %}
+    <a href="{{ url_for('reports.studio_reports') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-building me-1"></i>Studio</a>
+    {% endif %}
   </div>
 </div>
 
-<!-- Summary Stats -->
+<!-- Summary Cards Row 1 -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value gradient-text-gold">{{ summary.film_count }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-film me-1"></i>Active Films</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-info">{{ summary.total_copies }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-disc me-1"></i>Physical Copies</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-success">{{ summary.available_copies }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-check-circle me-1"></i>Available</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-warning">{{ summary.borrowed_copies }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-arrow-left-right me-1"></i>Borrowed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Cards Row 2 -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value" style="color:#a78bfa;">{{ summary.customer_count }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-people me-1"></i>Customers</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-success">{{ summary.active_memberships }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-card-checklist me-1"></i>Active Members</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-light">{{ summary.total_loans }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-receipt me-1"></i>Total Loans</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-danger">{{ summary.overdue_loans }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Overdue</div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Cards Row 3 — Digital -->
 <div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="glass-card p-4 text-center">
-      <div class="stat-value text-danger">{{ overdue_summary.overdue_count or 0 }}</div>
-      <div class="text-muted small mt-1">Overdue Loans</div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value" style="color:#38bdf8;">{{ summary.total_editions }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-cloud-play me-1"></i>Digital Editions</div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="glass-card p-4 text-center">
-      <div class="stat-value text-warning">${{ overdue_summary.total_fees or '0.00' }}</div>
-      <div class="text-muted small mt-1">Pending Overdue Fees</div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-success">{{ summary.valid_licenses }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-shield-check me-1"></i>Valid Licenses</div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="glass-card p-4 text-center">
-      <div class="stat-value text-success">${{ revenue.total_collected or '0.00' }}</div>
-      <div class="text-muted small mt-1">Fees Collected</div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value text-warning">{{ summary.active_grants }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-play-circle me-1"></i>Active Streams</div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="glass-card p-4 text-center">
-      <div class="stat-value text-info">{{ revenue.overdue_loans_total or 0 }}</div>
-      <div class="text-muted small mt-1">Total Overdue Events</div>
+  <div class="col-6 col-md-3">
+    <div class="glass-card p-3 text-center">
+      <div class="stat-value" style="color:#fb923c;">{{ summary.studio_count }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-building me-1"></i>Studios</div>
     </div>
   </div>
 </div>
 
-<div class="row g-4">
-  <!-- Most Borrowed Films -->
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <!-- Monthly Loan Trend -->
+  <div class="col-lg-8">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-graph-up-arrow me-2 text-warning"></i>Monthly Lending Activity (Physical vs Digital)</h5>
+      <canvas id="loanTrendChart" height="120"></canvas>
+    </div>
+  </div>
+  <!-- Physical vs Digital -->
+  <div class="col-lg-4">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-pie-chart me-2 text-info"></i>Physical vs Digital</h5>
+      <canvas id="physDigitalChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Top Borrowed -->
   <div class="col-lg-7">
     <div class="glass-card p-4 h-100">
-      <h5 class="fw-semibold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Most Borrowed Films</h5>
-      {% if most_borrowed %}
-      <div class="table-responsive">
-        <table class="table table-custom table-hover align-middle">
-          <thead>
-            <tr><th>#</th><th>Film</th><th>Genre</th><th>Borrows</th><th>Currently Out</th></tr>
-          </thead>
+      <h5 class="fw-semibold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Top 10 Most Borrowed Films</h5>
+      <canvas id="topBorrowedChart" height="200"></canvas>
+    </div>
+  </div>
+  <!-- Membership Status -->
+  <div class="col-lg-5">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-person-badge me-2 text-success"></i>Membership Status</h5>
+      <canvas id="membershipChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Language Distribution -->
+  <div class="col-lg-5">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-semibold mb-3"><i class="bi bi-translate me-2" style="color:#a78bfa;"></i>Films by Language</h5>
+      <canvas id="langChart" height="200"></canvas>
+    </div>
+  </div>
+  <!-- Overdue Loans -->
+  <div class="col-lg-7">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-semibold mb-0"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Current Overdue Loans</h5>
+        {% if overdue %}
+        <a href="{{ url_for('reports.export_overdue') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>CSV</a>
+        {% endif %}
+      </div>
+      {% if overdue %}
+      <div class="table-responsive" style="max-height:280px;overflow-y:auto;">
+        <table class="table table-sm table-custom align-middle">
+          <thead class="sticky-top"><tr><th>Film</th><th>Borrower</th><th>Due</th><th>Days Overdue</th><th>Fee</th></tr></thead>
           <tbody>
-            {% for film in most_borrowed %}
+            {% for loan in overdue %}
             <tr>
-              <td class="text-muted small">{{ loop.index }}</td>
-              <td>
-                <a href="{{ url_for('movies.details', film_id=film.film_id) }}" class="text-light text-decoration-none fw-semibold">
-                  {{ film.title }}
-                </a>
-              </td>
-              <td><span class="badge bg-dark border border-secondary small">{{ film.genre or '—' }}</span></td>
-              <td><span class="badge bg-warning text-dark">{{ film.borrow_count }}</span></td>
-              <td>
-                {% if film.currently_out > 0 %}
-                <span class="badge bg-danger">{{ film.currently_out }}</span>
-                {% else %}
-                <span class="text-muted">0</span>
-                {% endif %}
-              </td>
+              <td class="fw-semibold small">{{ loan.film_title }}</td>
+              <td class="small">{{ loan.customer_name }}</td>
+              <td class="small text-muted">{{ loan.due_date }}</td>
+              <td><span class="badge bg-danger">{{ loan.days_overdue }}d</span></td>
+              <td class="text-warning">${{ '%.2f' | format(loan.accrued_fee | float) }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       {% else %}
-      <div class="text-center text-muted py-4">No borrow data yet.</div>
+      <div class="text-center text-muted py-4"><i class="bi bi-check-circle-fill text-success fs-2 d-block mb-2"></i>No overdue loans!</div>
       {% endif %}
-    </div>
-  </div>
-
-  <!-- Right Column -->
-  <div class="col-lg-5">
-    <!-- Copy Status Breakdown -->
-    <div class="glass-card p-4 mb-4">
-      <h5 class="fw-semibold mb-3"><i class="bi bi-pie-chart me-2 text-info"></i>Copy Status Breakdown</h5>
-      {% for cs in copy_status %}
-      <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-secondary">
-        <span class="text-capitalize">{{ cs.copy_status }}</span>
-        <span class="badge 
-          {% if cs.copy_status == 'available' %}bg-success
-          {% elif cs.copy_status == 'borrowed' %}bg-warning text-dark
-          {% elif cs.copy_status == 'damaged' %}bg-danger
-          {% else %}bg-secondary{% endif %}">
-          {{ cs.count }}
-        </span>
-      </div>
-      {% endfor %}
-    </div>
-
-    <!-- Membership Breakdown -->
-    <div class="glass-card p-4">
-      <h5 class="fw-semibold mb-3"><i class="bi bi-card-list me-2 text-purple"></i>Memberships</h5>
-      {% for mb in membership_breakdown %}
-      <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary">
-        <div>
-          <span class="text-capitalize">{{ mb.membership_type }}</span>
-          <span class="badge ms-1 {% if mb.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
-            {{ mb.status }}
-          </span>
-        </div>
-        <span class="fw-semibold">{{ mb.count }}</span>
-      </div>
-      {% endfor %}
     </div>
   </div>
 </div>
 
-<!-- Top Customers -->
-<div class="glass-card p-4 mt-4">
-  <h5 class="fw-semibold mb-3"><i class="bi bi-people me-2 text-success"></i>Top Borrowers</h5>
-  {% if top_customers %}
+<!-- Most Borrowed Table -->
+<div class="glass-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-semibold mb-0"><i class="bi bi-list-ol me-2 text-warning"></i>Most Borrowed Films</h5>
+    <a href="{{ url_for('reports.export_most_borrowed') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>CSV</a>
+  </div>
+  {% if recent_borrowed %}
   <div class="table-responsive">
     <table class="table table-custom table-hover align-middle">
-      <thead>
-        <tr><th>Customer</th><th>Total Loans</th><th>Active</th><th>Fees Paid</th></tr>
-      </thead>
+      <thead><tr><th>#</th><th>Film</th><th>Genre</th><th>Language</th><th>Borrows</th><th>Customers</th><th>Copies</th><th>On Loan</th></tr></thead>
       <tbody>
-        {% for cust in top_customers %}
+        {% for film in recent_borrowed %}
         <tr>
+          <td class="text-muted small">{{ loop.index }}</td>
+          <td><a href="{{ url_for('movies.details', film_id=film.film_id) }}" class="text-light text-decoration-none fw-semibold">{{ film.title }}</a></td>
+          <td><span class="badge bg-dark border border-secondary small">{{ film.genre or '—' }}</span></td>
+          <td class="small text-muted">{{ film.language }}</td>
+          <td><span class="badge bg-warning text-dark">{{ film.total_loans }}</span></td>
+          <td><span class="badge bg-dark border border-secondary">{{ film.distinct_customers }}</span></td>
+          <td class="text-muted small">{{ film.total_copies }}</td>
           <td>
-            <div class="fw-semibold">{{ cust.full_name }}</div>
-            <div class="small text-muted">{{ cust.email }}</div>
-          </td>
-          <td><span class="badge bg-dark border border-secondary">{{ cust.total_loans }}</span></td>
-          <td>
-            {% if cust.active_loans > 0 %}
-            <span class="badge bg-warning text-dark">{{ cust.active_loans }}</span>
-            {% else %}
-            <span class="text-muted">0</span>
-            {% endif %}
-          </td>
-          <td>
-            {% if cust.total_fees and cust.total_fees > 0 %}
-            <span class="text-warning">${{ '%.2f' | format(cust.total_fees | float) }}</span>
-            {% else %}
-            <span class="text-muted">$0.00</span>
-            {% endif %}
+            {% if film.currently_on_loan > 0 %}<span class="badge bg-danger">{{ film.currently_on_loan }}</span>
+            {% else %}<span class="text-muted small">0</span>{% endif %}
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  <div class="text-center text-muted py-4">No borrowing data yet.</div>
   {% endif %}
 </div>
 
-<!-- Recent Loan Trends -->
-{% if loan_trends %}
-<div class="glass-card p-4 mt-4">
-  <h5 class="fw-semibold mb-3"><i class="bi bi-graph-up me-2 text-cyan"></i>Monthly Loan Volume</h5>
-  <div class="row g-3">
-    {% for trend in loan_trends | reverse %}
-    <div class="col-md-2 col-4">
-      <div class="glass-card p-3 text-center">
-        <div class="h4 fw-bold gradient-text-gold">{{ trend.loans }}</div>
-        <div class="small text-muted">{{ trend.month }}</div>
-      </div>
-    </div>
-    {% endfor %}
+<!-- Quick Links -->
+<div class="row g-3">
+  <div class="col-md-3">
+    <a href="{{ url_for('reports.physical_reports') }}" class="glass-card glass-card-hover p-3 d-block text-decoration-none text-center">
+      <i class="bi bi-disc fs-2 text-warning d-block mb-1"></i>
+      <div class="fw-semibold small">Physical Reports</div>
+      <div class="text-muted" style="font-size:0.75rem;">Loans, Overdue, Copies</div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('reports.digital_reports') }}" class="glass-card glass-card-hover p-3 d-block text-decoration-none text-center">
+      <i class="bi bi-broadcast fs-2 text-info d-block mb-1"></i>
+      <div class="fw-semibold small">Digital Reports</div>
+      <div class="text-muted" style="font-size:0.75rem;">Licenses, Grants, Trends</div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('reports.membership_reports') }}" class="glass-card glass-card-hover p-3 d-block text-decoration-none text-center">
+      <i class="bi bi-person-badge fs-2 text-success d-block mb-1"></i>
+      <div class="fw-semibold small">Membership Reports</div>
+      <div class="text-muted" style="font-size:0.75rem;">Active, Expiring, Trends</div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('reports.studio_reports') }}" class="glass-card glass-card-hover p-3 d-block text-decoration-none text-center">
+      <i class="bi bi-building fs-2 d-block mb-1" style="color:#fb923c;"></i>
+      <div class="fw-semibold small">Studio Analytics</div>
+      <div class="text-muted" style="font-size:0.75rem;">Per-Studio Breakdown</div>
+    </a>
   </div>
 </div>
-{% endif %}
+{% endblock %}
 
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const COLORS = {
+  gold:   '#f59e0b', blue: '#3b82f6', cyan: '#06b6d4',
+  green:  '#10b981', red:  '#ef4444', purple: '#a78bfa',
+  orange: '#fb923c', pink: '#ec4899', teal: '#14b8a6',
+};
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.07)';
+
+// 1. Loan + Digital Trend (combo)
+const loanData   = {{ loan_chart | tojson }};
+const digitalData= {{ digital_chart | tojson }};
+const allMonths  = [...new Set([...loanData.labels, ...digitalData.labels])].sort();
+const loanMap    = Object.fromEntries(loanData.labels.map((m,i)=>[m, loanData.loans[i]]));
+const digitalMap = Object.fromEntries(digitalData.labels.map((m,i)=>[m, digitalData.grants[i]]));
+
+new Chart(document.getElementById('loanTrendChart'), {
+  type: 'line',
+  data: {
+    labels: allMonths,
+    datasets: [
+      {label:'Physical Loans', data: allMonths.map(m=>loanMap[m]||0),
+       borderColor:COLORS.gold, backgroundColor:'rgba(245,158,11,0.08)',
+       tension:0.3, fill:true, pointRadius:3},
+      {label:'Digital Grants', data: allMonths.map(m=>digitalMap[m]||0),
+       borderColor:COLORS.cyan, backgroundColor:'rgba(6,182,212,0.08)',
+       tension:0.3, fill:true, pointRadius:3},
+    ]
+  },
+  options:{responsive:true, plugins:{legend:{position:'top'}}}
+});
+
+// 2. Physical vs Digital Donut
+const pvd = {{ phys_vs_dig | tojson }};
+new Chart(document.getElementById('physDigitalChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Physical Loans','Digital Grants'],
+    datasets:[{data:[pvd.physical, pvd.digital],
+      backgroundColor:[COLORS.gold, COLORS.cyan],
+      borderColor:'rgba(0,0,0,0.3)', borderWidth:2}]
+  },
+  options:{responsive:true, plugins:{legend:{position:'bottom'}}}
+});
+
+// 3. Top Borrowed Bar
+const topData = {{ top_chart | tojson }};
+new Chart(document.getElementById('topBorrowedChart'), {
+  type:'bar',
+  data:{
+    labels: topData.labels.map(l=>l.length>22?l.substr(0,20)+'…':l),
+    datasets:[{label:'Total Loans',data:topData.counts,
+      backgroundColor:'rgba(245,158,11,0.7)', borderColor:COLORS.gold,
+      borderWidth:1, borderRadius:4}]
+  },
+  options:{indexAxis:'y', responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.05)'}},
+            y:{grid:{display:false}, ticks:{font:{size:10}}}}}
+});
+
+// 4. Membership Donut
+const memData = {{ mem_chart | tojson }};
+const memColors = [COLORS.green, COLORS.orange, COLORS.red, COLORS.blue, COLORS.purple];
+new Chart(document.getElementById('membershipChart'), {
+  type:'doughnut',
+  data:{
+    labels: memData.labels,
+    datasets:[{data:memData.counts,
+      backgroundColor:memColors.slice(0,memData.labels.length),
+      borderColor:'rgba(0,0,0,0.3)',borderWidth:2}]
+  },
+  options:{responsive:true, plugins:{legend:{position:'bottom'}}}
+});
+
+// 5. Language Donut
+fetch("{{ url_for('reports.api_languages') }}")
+  .then(r=>r.json()).then(d=>{
+    new Chart(document.getElementById('langChart'),{
+      type:'doughnut',
+      data:{
+        labels:d.labels,
+        datasets:[{data:d.counts,
+          backgroundColor:[COLORS.purple,COLORS.cyan,COLORS.gold,COLORS.green,
+                           COLORS.orange,COLORS.pink,COLORS.teal,COLORS.blue],
+          borderColor:'rgba(0,0,0,0.3)',borderWidth:2}]
+      },
+      options:{responsive:true, plugins:{legend:{position:'right', labels:{font:{size:11}}}}}
+    });
+  });
+</script>
 {% endblock %}

@@ -1,0 +1,430 @@
+{% extends 'base.html' %}
+{% block title %}Physical Lending Analytics — CineLibrary{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb & Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="{{ url_for('reports.index') }}" class="text-warning text-decoration-none">Analytics Hub</a></li>
+        <li class="breadcrumb-item active text-light" aria-current="page">Physical Lending</li>
+      </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-0 gradient-text-gold"><i class="bi bi-disc me-2"></i>Physical Lending Analytics</h1>
+    <p class="text-muted small mb-0">Circulation statistics, copy utilization, overdue tracking & borrowing trends</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Hub</a>
+    <a href="{{ url_for('reports.digital_reports') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-broadcast me-1"></i>Digital</a>
+    <a href="{{ url_for('reports.membership_reports') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-person-badge me-1"></i>Members</a>
+    {% if 'studio_user' in current_user.roles or 'admin' in current_user.roles %}
+    <a href="{{ url_for('reports.studio_reports') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-building me-1"></i>Studio</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tabs Navigation -->
+<ul class="nav nav-pills mb-4 gap-2" id="reportTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab == 'borrowed' or not active_tab %}active{% endif %}" id="borrowed-tab" data-bs-toggle="pill" data-bs-target="#tab-borrowed" type="button" role="tab">
+      <i class="bi bi-trophy me-1"></i>Most Borrowed
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab == 'trends' %}active{% endif %}" id="trends-tab" data-bs-toggle="pill" data-bs-target="#tab-trends" type="button" role="tab">
+      <i class="bi bi-graph-up me-1"></i>Monthly Trends
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab == 'overdue' %}active{% endif %}" id="overdue-tab" data-bs-toggle="pill" data-bs-target="#tab-overdue" type="button" role="tab">
+      <i class="bi bi-exclamation-triangle me-1"></i>Overdue Loans
+      {% if overdue_loans %}
+      <span class="badge bg-danger ms-1">{{ overdue_loans|length }}</span>
+      {% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {% if active_tab == 'utilization' %}active{% endif %}" id="utilization-tab" data-bs-toggle="pill" data-bs-target="#tab-utilization" type="button" role="tab">
+      <i class="bi bi-pie-chart me-1"></i>Copy Utilization
+    </button>
+  </li>
+</ul>
+
+<!-- Tab Contents -->
+<div class="tab-content" id="reportTabsContent">
+
+  <!-- TAB 1: MOST BORROWED -->
+  <div class="tab-pane fade {% if active_tab == 'borrowed' or not active_tab %}show active{% endif %}" id="tab-borrowed" role="tabpanel">
+    <div class="glass-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-1 text-light"><i class="bi bi-trophy-fill text-warning me-2"></i>Top Borrowed Titles</h5>
+          <p class="text-muted small mb-0">Ranked by total historical checkout volume</p>
+        </div>
+        <a href="{{ url_for('reports.export_most_borrowed') }}" class="btn btn-sm btn-outline-warning">
+          <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+      </div>
+
+      {% if most_borrowed %}
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+          <thead>
+            <tr class="text-muted small text-uppercase" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th style="width: 50px;">Rank</th>
+              <th>Film Title</th>
+              <th>Genre</th>
+              <th>Language</th>
+              <th>Year</th>
+              <th class="text-center">Total Loans</th>
+              <th class="text-center">Borrowers</th>
+              <th class="text-center">Copies</th>
+              <th class="text-center">Currently Out</th>
+              <th class="text-end">Overdue Fees</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for film in most_borrowed %}
+            <tr>
+              <td>
+                {% if loop.index == 1 %}
+                <span class="badge bg-warning text-dark fw-bold">#1</span>
+                {% elif loop.index == 2 %}
+                <span class="badge bg-secondary text-light fw-bold">#2</span>
+                {% elif loop.index == 3 %}
+                <span class="badge bg-bronze text-light fw-bold" style="background-color: #cd7f32;">#3</span>
+                {% else %}
+                <span class="text-muted small">#{{ loop.index }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('movies.details', film_id=film.film_id) }}" class="text-light fw-semibold text-decoration-none hover-gold">
+                  {{ film.title }}
+                </a>
+              </td>
+              <td><span class="badge bg-dark border border-secondary text-light">{{ film.genre }}</span></td>
+              <td class="text-muted small">{{ film.language or '—' }}</td>
+              <td class="text-muted small">{{ film.release_year }}</td>
+              <td class="text-center"><span class="badge bg-warning text-dark fw-bold">{{ film.total_loans }}</span></td>
+              <td class="text-center text-muted small">{{ film.distinct_customers }}</td>
+              <td class="text-center text-info small">{{ film.total_copies }}</td>
+              <td class="text-center">
+                {% if film.currently_on_loan > 0 %}
+                <span class="badge bg-primary">{{ film.currently_on_loan }} active</span>
+                {% else %}
+                <span class="text-muted small">0</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-success small font-monospace">
+                ${{ "%.2f"|format(film.total_fees_collected|float if film.total_fees_collected else 0.0) }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+        No loan records found.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 2: MONTHLY TRENDS -->
+  <div class="tab-pane fade {% if active_tab == 'trends' %}show active{% endif %}" id="tab-trends" role="tabpanel">
+    <!-- Date Filter Form -->
+    <div class="glass-card p-3 mb-4">
+      <form method="GET" action="{{ url_for('reports.physical_reports') }}" class="row g-2 align-items-center">
+        <input type="hidden" name="tab" value="trends">
+        <div class="col-auto">
+          <label class="form-label small text-muted mb-0"><i class="bi bi-calendar3 me-1"></i>Date Range:</label>
+        </div>
+        <div class="col-auto">
+          <input type="date" name="start_date" class="form-control form-control-sm bg-dark text-light border-secondary" value="{{ start_date }}" placeholder="Start Date">
+        </div>
+        <div class="col-auto">
+          <span class="text-muted small">to</span>
+        </div>
+        <div class="col-auto">
+          <input type="date" name="end_date" class="form-control form-control-sm bg-dark text-light border-secondary" value="{{ end_date }}" placeholder="End Date">
+        </div>
+        <div class="col-auto d-flex gap-2">
+          <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+          {% if start_date or end_date %}
+          <a href="{{ url_for('reports.physical_reports', tab='trends') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+          {% endif %}
+        </div>
+        <div class="col-auto ms-auto">
+          <a href="{{ url_for('reports.export_monthly_trends', start_date=start_date, end_date=end_date) }}" class="btn btn-sm btn-outline-warning">
+            <i class="bi bi-download me-1"></i>Export Monthly CSV
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Monthly Chart -->
+    <div class="glass-card p-4 mb-4">
+      <h5 class="fw-bold mb-3 text-light"><i class="bi bi-graph-up text-primary me-2"></i>Loans & Borrower Trajectory</h5>
+      <div style="height: 280px;">
+        <canvas id="monthlyTrendChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Monthly Data Table -->
+    <div class="glass-card p-4">
+      <h5 class="fw-bold mb-3 text-light"><i class="bi bi-table text-info me-2"></i>Monthly Breakdown</h5>
+      {% if monthly_trends %}
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+          <thead>
+            <tr class="text-muted small text-uppercase" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>Month</th>
+              <th class="text-center">Loans Issued</th>
+              <th class="text-center">Unique Borrowers</th>
+              <th class="text-center">Overdue Loans</th>
+              <th class="text-end">Fees Accrued</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in monthly_trends %}
+            <tr>
+              <td class="fw-semibold text-warning">{{ row.month }}</td>
+              <td class="text-center"><span class="badge bg-primary">{{ row.loans_issued }}</span></td>
+              <td class="text-center text-muted small">{{ row.unique_borrowers }}</td>
+              <td class="text-center">
+                {% if row.overdue_count and row.overdue_count > 0 %}
+                <span class="badge bg-danger">{{ row.overdue_count }}</span>
+                {% else %}
+                <span class="text-muted small">0</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-success small font-monospace">
+                ${{ "%.2f"|format(row.fees_generated|float if row.fees_generated else 0.0) }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted">No monthly trend data in selected range.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 3: OVERDUE LOANS -->
+  <div class="tab-pane fade {% if active_tab == 'overdue' %}show active{% endif %}" id="tab-overdue" role="tabpanel">
+    <div class="glass-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-1 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Active Overdue Loans</h5>
+          <p class="text-muted small mb-0">Copies currently checked out past their designated due date</p>
+        </div>
+        <a href="{{ url_for('reports.export_overdue') }}" class="btn btn-sm btn-outline-danger">
+          <i class="bi bi-download me-1"></i>Export Overdue CSV
+        </a>
+      </div>
+
+      {% if overdue_loans %}
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+          <thead>
+            <tr class="text-muted small text-uppercase" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>Loan #</th>
+              <th>Film Title</th>
+              <th>Barcode / Format</th>
+              <th>Customer</th>
+              <th>Checked Out</th>
+              <th>Due Date</th>
+              <th class="text-center">Days Overdue</th>
+              <th class="text-end">Accrued Fee</th>
+              <th class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in overdue_loans %}
+            <tr>
+              <td class="text-muted font-monospace small">#{{ loan.loan_id }}</td>
+              <td class="fw-semibold text-light">{{ loan.film_title }}</td>
+              <td>
+                <span class="badge bg-secondary font-monospace">{{ loan.barcode }}</span>
+                <span class="badge bg-dark border border-secondary text-info ms-1">{{ loan.format }}</span>
+              </td>
+              <td>{{ loan.customer_name }}</td>
+              <td class="text-muted small">{{ loan.checked_out.strftime('%Y-%m-%d') if loan.checked_out else '—' }}</td>
+              <td class="text-danger small fw-semibold">{{ loan.due_date.strftime('%Y-%m-%d') if loan.due_date else '—' }}</td>
+              <td class="text-center">
+                <span class="badge bg-danger">{{ loan.days_overdue }} days</span>
+              </td>
+              <td class="text-end text-warning fw-bold font-monospace">
+                ${{ "%.2f"|format(loan.accrued_fee|float if loan.accrued_fee else 0.0) }}
+              </td>
+              <td class="text-center">
+                <a href="{{ url_for('loans.process_return', loan_id=loan.loan_id) }}" class="btn btn-sm btn-outline-warning py-0 px-2" title="Process Return">
+                  <i class="bi bi-box-arrow-in-left me-1"></i>Return
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-success">
+        <i class="bi bi-check-circle-fill fs-1 d-block mb-2"></i>
+        No loans are currently overdue! All circulation is on track.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 4: COPY UTILIZATION -->
+  <div class="tab-pane fade {% if active_tab == 'utilization' %}show active{% endif %}" id="tab-utilization" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="glass-card p-4">
+          <h5 class="fw-bold mb-3 text-light"><i class="bi bi-disc-fill text-warning me-2"></i>Physical Copy Inventory & Availability</h5>
+          {% if copy_util %}
+          <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+              <thead>
+                <tr class="text-muted small text-uppercase" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                  <th>Film Title</th>
+                  <th>Genre</th>
+                  <th class="text-center">Total</th>
+                  <th class="text-center">Available</th>
+                  <th class="text-center">Borrowed</th>
+                  <th class="text-center">Damaged / Ret.</th>
+                  <th style="min-width: 130px;">Utilization Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in copy_util %}
+                {% set util_pct = ((row.borrowed_copies / row.total_copies) * 100)|round|int if row.total_copies > 0 else 0 %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('movies.details', film_id=row.film_id) }}" class="text-light fw-semibold text-decoration-none hover-gold">
+                      {{ row.title }}
+                    </a>
+                    <div class="text-muted small">{{ row.release_year }} &bull; {{ row.language or '—' }}</div>
+                  </td>
+                  <td><span class="badge bg-dark border border-secondary text-light">{{ row.genre }}</span></td>
+                  <td class="text-center fw-bold">{{ row.total_copies }}</td>
+                  <td class="text-center"><span class="badge bg-success">{{ row.available_copies }}</span></td>
+                  <td class="text-center"><span class="badge bg-warning text-dark">{{ row.borrowed_copies }}</span></td>
+                  <td class="text-center text-muted small">{{ (row.damaged_copies or 0) + (row.retired_copies or 0) }}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height: 8px; background: rgba(255,255,255,0.1);">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: {{ util_pct }}%;" aria-valuenow="{{ util_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                      </div>
+                      <span class="small font-monospace text-light">{{ util_pct }}%</span>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-4 text-muted">No copy utilization data found.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="glass-card p-4">
+          <h5 class="fw-bold mb-3 text-light"><i class="bi bi-pie-chart-fill text-info me-2"></i>Copy Status Distribution</h5>
+          <div style="height: 240px;">
+            <canvas id="statusDonutChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.07)';
+
+// 1. Monthly Trends Chart
+const monthlyData = {{ monthly_trends | tojson }};
+if (monthlyData && monthlyData.length > 0) {
+  const chron = [...monthlyData].reverse();
+  new Chart(document.getElementById('monthlyTrendChart'), {
+    type: 'line',
+    data: {
+      labels: chron.map(r => r.month),
+      datasets: [
+        {
+          label: 'Loans Issued',
+          data: chron.map(r => r.loans_issued),
+          borderColor: '#f59e0b',
+          backgroundColor: 'rgba(245,158,11,0.12)',
+          tension: 0.3,
+          fill: true,
+          pointRadius: 4
+        },
+        {
+          label: 'Unique Borrowers',
+          data: chron.map(r => r.unique_borrowers),
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          tension: 0.3,
+          fill: true,
+          pointRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' }
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// 2. Status Donut Chart
+const copyData = {{ copy_util | tojson }};
+if (copyData && copyData.length > 0) {
+  const totalAvail = copyData.reduce((acc, r) => acc + (r.available_copies || 0), 0);
+  const totalBorr  = copyData.reduce((acc, r) => acc + (r.borrowed_copies || 0), 0);
+  const totalDam   = copyData.reduce((acc, r) => acc + (r.damaged_copies || 0), 0);
+  const totalRet   = copyData.reduce((acc, r) => acc + (r.retired_copies || 0), 0);
+
+  new Chart(document.getElementById('statusDonutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Available', 'Borrowed', 'Damaged', 'Retired'],
+      datasets: [{
+        data: [totalAvail, totalBorr, totalDam, totalRet],
+        backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#64748b'],
+        borderColor: 'rgba(0,0,0,0.3)',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}
