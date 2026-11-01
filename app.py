@@ -53,6 +53,10 @@ def create_app():
             return None
 
     # 4. Custom Error Handlers
+    @app.errorhandler(400)
+    def bad_request(e):
+        return render_template('errors/400.html', error=e), 400
+
     @app.errorhandler(403)
     def forbidden(e):
         return render_template('errors/403.html', error=e), 403
@@ -60,6 +64,10 @@ def create_app():
     @app.errorhandler(404)
     def not_found(e):
         return render_template('errors/404.html', error=e), 404
+
+    @app.errorhandler(500)
+    def server_error(e):
+        return render_template('errors/500.html', error=e), 500
 
     # =========================================================================
     # HEALTH CHECK ENDPOINT (Preserved from Phase 1)

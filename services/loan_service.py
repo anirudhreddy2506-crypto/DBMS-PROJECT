@@ -84,21 +84,39 @@ def checkout_copy(copy_id, person_id, loan_days=DEFAULT_LOAN_DAYS, notes=None):
     if active_count >= max_allowed:
         return None, ('Loan limit reached: ' + str(active_count) + '/' + str(max_allowed)
                       + ' active loans on ' + membership['membership_type'] + ' plan.')
-    copy = query_db(
-        'SELECT copy_id, film_id, barcode, format, copy_status FROM physical_copies WHERE copy_id=%s',
-        (copy_id,), one=True)
-    if not copy:
-        return None, 'Physical copy #' + str(copy_id) + ' not found.'
-    if copy['copy_status'] != 'available':
-        return None, ('Copy ' + copy['barcode'] + ' is ' + copy['copy_status']
-                      + ' and cannot be checked out.')
-    due_date = date.today() + timedelta(days=loan_days)
+
     conn = get_db()
     cursor = conn.cursor(dictionary=True)
     try:
+        # Strict concurrency control: Lock physical copy row
         cursor.execute(
-            'INSERT INTO loans (copy_id, person_id, checked_out, due_date, returned_at, is_overdue, overdue_fee, notes) VALUES (%s, %s, NOW(), %s, NULL, FALSE, 0.00, %s)',
-            (copy_id, person_id, due_date, notes))
+            'SELECT copy_id, film_id, barcode, format, copy_status FROM physical_copies WHERE copy_id=%s FOR UPDATE',
+            (copy_id,)
+        )
+        copy = cursor.fetchone()
+        if not copy:
+            conn.rollback()
+            return None, 'Physical copy #' + str(copy_id) + ' not found.'
+        if copy['copy_status'] != 'available':
+            conn.rollback()
+            return None, ('Copy ' + copy['barcode'] + ' is ' + copy['copy_status']
+                          + ' and cannot be checked out.')
+
+        # Ensure no active unreturned loan exists on this copy
+        cursor.execute(
+            'SELECT loan_id FROM loans WHERE copy_id=%s AND returned_at IS NULL LIMIT 1 FOR UPDATE',
+            (copy_id,)
+        )
+        if cursor.fetchone():
+            conn.rollback()
+            return None, ('Copy ' + copy['barcode'] + ' is currently on loan and cannot be checked out.')
+
+        due_date = date.today() + timedelta(days=loan_days)
+        cursor.execute(
+            'INSERT INTO loans (copy_id, person_id, checked_out, due_date, returned_at, is_overdue, overdue_fee, notes) '
+            'VALUES (%s, %s, NOW(), %s, NULL, FALSE, 0.00, %s)',
+            (copy_id, person_id, due_date, notes)
+        )
         loan_id = cursor.lastrowid
         cursor.execute('UPDATE physical_copies SET copy_status=%s WHERE copy_id=%s', ('borrowed', copy_id))
         conn.commit()
@@ -111,28 +129,35 @@ def checkout_copy(copy_id, person_id, loan_days=DEFAULT_LOAN_DAYS, notes=None):
 
 
 def return_copy(loan_id, condition_notes=None):
-    loan = query_db(
-        """SELECT l.loan_id, l.copy_id, l.person_id, l.checked_out, l.due_date, l.returned_at,
-                  pc.barcode, pc.format, f.title AS film_title
-           FROM   loans l
-           JOIN   physical_copies pc ON l.copy_id = pc.copy_id
-           JOIN   films f ON pc.film_id = f.film_id
-           WHERE  l.loan_id = %s""",
-        (loan_id,), one=True)
-    if not loan:
-        return None, 'Loan #' + str(loan_id) + ' not found.'
-    if loan['returned_at'] is not None:
-        return None, 'Loan #' + str(loan_id) + ' was already returned.'
-    today = date.today()
-    days_overdue = max(0, (today - loan['due_date']).days)
-    overdue_fee = days_overdue * OVERDUE_FEE_PER_DAY
-    is_overdue = days_overdue > 0
     conn = get_db()
     cursor = conn.cursor(dictionary=True)
     try:
+        cursor.execute("""
+            SELECT l.loan_id, l.copy_id, l.person_id, l.checked_out, l.due_date, l.returned_at,
+                   pc.barcode, pc.format, f.title AS film_title
+            FROM   loans l
+            JOIN   physical_copies pc ON l.copy_id = pc.copy_id
+            JOIN   films f ON pc.film_id = f.film_id
+            WHERE  l.loan_id = %s
+            FOR UPDATE
+        """, (loan_id,))
+        loan = cursor.fetchone()
+        if not loan:
+            conn.rollback()
+            return None, 'Loan #' + str(loan_id) + ' not found.'
+        if loan['returned_at'] is not None:
+            conn.rollback()
+            return None, 'Loan #' + str(loan_id) + ' was already returned.'
+
+        today = date.today()
+        days_overdue = max(0, (today - loan['due_date']).days)
+        overdue_fee = days_overdue * OVERDUE_FEE_PER_DAY
+        is_overdue = days_overdue > 0
+
         cursor.execute(
             'UPDATE loans SET returned_at=NOW(), is_overdue=%s, overdue_fee=%s, notes=%s WHERE loan_id=%s',
-            (is_overdue, float(overdue_fee), condition_notes, loan_id))
+            (is_overdue, float(overdue_fee), condition_notes, loan_id)
+        )
         cursor.execute('UPDATE physical_copies SET copy_status=%s WHERE copy_id=%s', ('available', loan['copy_id']))
         conn.commit()
         loan['days_overdue'] = days_overdue

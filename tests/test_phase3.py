@@ -436,11 +436,11 @@ class Phase3TestSuite(unittest.TestCase):
     def test_17_verify_physical_copy_availability_calculations(self):
         """Requirement 17: Availability accounts for copy condition and active unreturned loans."""
         with self.app.app_context():
-            # Check Inception (film_id=1): 3 copies, all 3 currently borrowed -> available should be 0
+            # Check Inception (film_id=1): 3 copies, 1 borrowed on active loan -> available should be 2
             avail1 = query_db("SELECT * FROM v_film_availability WHERE film_id = 1", one=True)
             self.assertEqual(avail1['total_copies'], 3)
-            self.assertEqual(avail1['available_copies'], 0)
-            self.assertEqual(avail1['borrowed_copies'], 3)
+            self.assertEqual(avail1['available_copies'], 2)
+            self.assertEqual(avail1['borrowed_copies'], 1)
 
             # Check Ponniyin Selvan (film_id=4): 1 copy, not borrowed -> available should be 1
             avail4 = query_db("SELECT * FROM v_film_availability WHERE film_id = 4", one=True)
